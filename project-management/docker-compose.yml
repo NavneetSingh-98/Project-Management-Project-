@@ -1,0 +1,42 @@
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "127.0.0.1:27017:27017"
+
+  # Local test inbox: every email appears at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+  backend:
+    build: ./backend
+    depends_on: [mongo, mailpit]
+    environment:
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/project_management}
+      JWT_SECRET: ${JWT_SECRET:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@projects.local}
+      TZ: Asia/Kolkata
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo-data:
