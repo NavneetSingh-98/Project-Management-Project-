@@ -40,10 +40,17 @@ public class WorkspaceController {
 
     record ChangeRole(@NotNull Role role) {}
 
+    // @GetMapping("/health")
+    // public Map<String, String> health() {
+    //     return Map.of("status", "UP");
+    // }
     @GetMapping("/health")
-    public Map<String, String> health() {
-        return Map.of("status", "UP");
-    }
+public Map<String, String> health() {
+    return Map.of(
+        "status", "UP",
+        "message", "Project Management Backend is running"
+    );
+}
 
     @GetMapping("/workspaces")
     public List<Map<String, Object>> list(@AuthenticationPrincipal User me) {
