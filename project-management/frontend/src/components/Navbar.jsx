@@ -64,10 +64,10 @@ const Navbar = ({ setIsSidebarOpen }) => {
 
                     {/* User Button */}
                     <button onClick={() => setShowProfile(true)} title="Change profile photo">
-                        <img src={user?.image || assets.profile_img_a} alt="Your profile" className="size-6 rounded-full object-cover" />
+                        <img src={user?.image || assets.profile_img_a} alt="Your profile" className="size-7 rounded-full object-cover" />
                     </button>
                     <span className="hidden sm:inline text-sm text-gray-700 dark:text-zinc-300">{user?.name}</span>
-                    <button onClick={logout} className="text-sm px-3 py-1 rounded border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 flex-shrink-0 whitespace-nowrap">Log out</button>
+                    <button onClick={logout} className="text-sm px-3 py-1 rounded border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 ">Log out</button>
                 </div>
             </div>
             {showProfile && <ProfileDialog onClose={() => setShowProfile(false)} />}
