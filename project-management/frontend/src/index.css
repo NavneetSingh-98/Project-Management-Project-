@@ -11,6 +11,25 @@
     display: none;
 }
 
+/*Prevent Zoom */
+@layer base {
+        html, body, #root {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    html {
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    @media (max-width: 767px) {
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+    }
+}
+
 @layer base {
     button {
         cursor: pointer;

@@ -39,7 +39,7 @@ const AuthPage = ({ resetToken, onResetDone, onSignedIn }) => {
         <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
             <form onSubmit={submit} className="w-full max-w-sm space-y-4 border border-zinc-300 dark:border-zinc-800 rounded-xl p-6">
                 <h1 className="text-xl font-semibold">{titles[mode]}</h1>
-                {mode === "register" && <input className={input} name="name" placeholder="Full name" value={form.name} onChange={change} maxLength={80} required />}
+                {mode === "register" && <input className={input} name="name" placeholder="Full name"  value={form.name} onChange={change} maxLength={80} required />}
                 {mode !== "reset" && <input className={input} type="email" name="email" placeholder="Email" value={form.email} onChange={change} required />}
                 {mode !== "forgot" && <input className={input} type="password" name="password" placeholder="Password" value={form.password} onChange={change} minLength={mode === "login" ? undefined : 8} maxLength={72} required />}
                 <button disabled={busy} className="w-full py-2 rounded text-sm bg-blue-600 text-white disabled:opacity-50">
