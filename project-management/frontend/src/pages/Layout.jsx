@@ -19,7 +19,9 @@ const Layout = () => {
             <div className="flex-1 min-w-0 flex flex-col h-dvh">
                 <Navbar isSidebarOpen={isSidebarOpen} setIsSidebarOpen={setIsSidebarOpen} />
                 <div ref={scrollRef} className="flex-1 h-full min-w-0 p-4 sm:p-6 xl:p-10 xl:px-16 overflow-y-auto overflow-x-hidden">
-                    <Outlet />
+                    <div key={pathname} className="page-transition">
+                        <Outlet />
+                    </div>
                 </div>
             </div>
         </div>
