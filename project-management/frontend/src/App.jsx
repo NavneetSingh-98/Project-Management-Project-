@@ -61,8 +61,11 @@ const App = () => {
     };
 
     let content;
-    if (loading) {
-        content = <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    if(loading){
+    <div className="flex items-center justify-center gap-3">
+    <div className="size-8 rounded-full border-4 border-gray-200 dark:border-zinc-700 border-t-blue-500 animate-spin"></div>
+    <span className="text-sm text-gray-600 dark:text-zinc-300">Loading...</span>
+</div>
     } else if (!user || resetToken) {
         content = <AuthPage resetToken={resetToken} onResetDone={() => { setToken(null); setResetToken(null); }} onSignedIn={signedIn} />;
     } else {
@@ -78,6 +81,7 @@ const App = () => {
             </Routes>
         );
     }
+    
 
     return (
         <>

@@ -35,6 +35,8 @@ const AuthPage = ({ resetToken, onResetDone, onSignedIn }) => {
         }
     };
 
+
+    
     return (
         <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
             <form onSubmit={submit} className="w-full max-w-sm space-y-4 border border-zinc-300 dark:border-zinc-800 rounded-xl p-6">
