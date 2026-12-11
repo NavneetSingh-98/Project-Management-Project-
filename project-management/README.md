@@ -1,4 +1,14 @@
-# Project Management
+# Project Management System
+
+ Developed by : Navneet
+ Github:NavneetSingh-98
+
+ Copyright(c) 2026 Navneet.
+ All rights reserved.
+
+ Unauthorized copying,
+ redistribution,
+ or commercial use is prohibited.
 
 React frontend + Spring Boot (Java 21) backend + MongoDB.
 
