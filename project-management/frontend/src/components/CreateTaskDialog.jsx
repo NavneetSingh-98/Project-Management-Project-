@@ -95,8 +95,8 @@ export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, pr
                     </div>
 
                     {/* Due Date */}
-                    <div className="space-y-1">
-                        <label className="text-sm font-medium">Due Date</label>
+                    <div className="space-y-1 cursor-pointer">
+                        <label className="text-sm font-medium cursor-pointer">Due Date</label>
                         <div className="flex items-center gap-2">
                             <CalendarIcon className="size-5 text-zinc-500 dark:text-zinc-400 cursor-pointer" />
                             <input type="date" required value={formData.due_date} onChange={(e) => setFormData({ ...formData, due_date: e.target.value })} min={new Date().toISOString().split('T')[0]} className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1" />
