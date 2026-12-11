@@ -156,7 +156,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                     {/* Status & Priority */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 cursor-pointer">
                         <div>
-                            <label className="mb-1 block text-sm">
+                            <label className="mb-1 block text-sm cursor-pointer">
                                 Status
                             </label>
 
@@ -191,7 +191,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                                         priority: e.target.value,
                                     })
                                 }
-                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                             >
                                 <option value="LOW">Low</option>
                                 <option value="MEDIUM">Medium</option>
@@ -201,9 +201,9 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                     </div>
 
                     {/* Dates */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 cursor-pointer">
                         <div>
-                            <label className="mb-1 block text-sm">
+                            <label className="mb-1 block text-sm cursor-pointer">
                                 Start Date
                             </label>
 
@@ -216,12 +216,12 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                                         start_date: e.target.value,
                                     })
                                 }
-                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                             />
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-sm">
+                            <label className="mb-1 block text-sm cursor-pointer">
                                 End Date
                             </label>
 
@@ -241,14 +241,14 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                                               .split("T")[0]
                                         : undefined
                                 }
-                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                             />
                         </div>
                     </div>
 
                     {/* Project Lead */}
                     <div>
-                        <label className="mb-1 block text-sm">
+                        <label className="mb-1 block text-sm cursor-pointer">
                             Project Lead
                         </label>
 
@@ -268,7 +268,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                                         : formData.team_members,
                                 })
                             }
-                            className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                            className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                         >
                             <option value="">No lead</option>
 
@@ -285,13 +285,13 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
                     {/* Team Members */}
                     <div>
-                        <label className="mb-1 block text-sm">
+                        <label className="mb-1 block text-sm cursor-pointer">
                             Team Members
                         </label>
 
                         <select
                             value=""
-                            className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                            className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                             onChange={(e) => {
                                 const email = e.target.value;
 
