@@ -154,7 +154,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                     </div>
 
                     {/* Status & Priority */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 cursor-pointer">
                         <div>
                             <label className="mb-1 block text-sm">
                                 Status
@@ -168,7 +168,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                                         status: e.target.value,
                                     })
                                 }
-                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                className="mt-1 w-full min-w-0 rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                             >
                                 <option value="PLANNING">Planning</option>
                                 <option value="ACTIVE">Active</option>
