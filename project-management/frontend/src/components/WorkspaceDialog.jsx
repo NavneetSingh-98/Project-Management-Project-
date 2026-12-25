@@ -22,6 +22,8 @@ const WorkspaceDialog = ({ mode, onClose }) => {
     const [preview, setPreview] = useState("");
     const [busy, setBusy] = useState(false);
 
+
+    // For URL 
     useEffect(() => {
         if (!file) return setPreview("");
         const url = URL.createObjectURL(file);
@@ -29,6 +31,7 @@ const WorkspaceDialog = ({ mode, onClose }) => {
         return () => URL.revokeObjectURL(url);
     }, [file]);
 
+    //for pick file from file manager 
     const pickFile = (e) => {
         const chosen = e.target.files?.[0] || null;
         if (chosen && chosen.size > MAX_IMAGE_BYTES) {
