@@ -5,6 +5,7 @@ import { setWorkspaces } from "./features/workspaceSlice";
 export const getToken = () => localStorage.getItem("token");
 export const setToken = (token) => token ? localStorage.setItem("token", token) : localStorage.removeItem("token");
 
+
 export async function api(path, { method = "GET", body } = {}) {
     const token = getToken();
     const isForm = body instanceof FormData;
