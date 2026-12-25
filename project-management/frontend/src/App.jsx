@@ -13,14 +13,13 @@ import { api, getToken, setToken, loadWorkspaces } from "./api";
 import { setUser, setLoading, setCurrentWorkspace } from "./features/workspaceSlice";
 import { loadTheme } from "./features/themeSlice";
 
-
-
 // Read the tokens from emailed links once, then remove them from the address bar.
 const params = new URLSearchParams(window.location.search);
 const initialResetToken = params.get("reset");
 if (params.get("invite")) localStorage.setItem("inviteToken", params.get("invite"));
 if (initialResetToken || params.get("invite")) window.history.replaceState(null, "", window.location.pathname);
 
+// *************************** //
 const App = () => {
     const dispatch = useDispatch();
     const { user, loading } = useSelector((state) => state.workspace);
@@ -62,12 +61,14 @@ const App = () => {
         start();
     };
 
-   
-
-
+    //Loading Animation Before Dashboard .....
     let content;
-  if (loading) {
-        content = <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    if (loading) {
+        content = (
+            <div role="status" aria-label="Loading" className="min-h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
+                <div className="size-12 rounded-full border-4 border-blue-600/30 border-t-blue-600 animate-spin" />
+            </div>
+        );
     } else if (!user || resetToken) {
         content = <AuthPage resetToken={resetToken} onResetDone={() => { setToken(null); setResetToken(null); }} onSignedIn={signedIn} />;
     } else {
@@ -83,7 +84,8 @@ const App = () => {
             </Routes>
         );
     }
-    
+
+    //Toast //
 
     return (
         <>
