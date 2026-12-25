@@ -50,6 +50,7 @@ const App = () => {
         }
     }, [dispatch]);
 
+    //Change Theam Dark OR light 
     useEffect(() => {
         dispatch(loadTheme());
         if (getToken()) start();
