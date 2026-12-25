@@ -12,6 +12,7 @@ const input = "w-full px-3 py-2 rounded border border-zinc-300 dark:border-zinc-
 const WorkspaceDialog = ({ mode, onClose }) => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    //New 
     const { currentWorkspace, user } = useSelector((state) => state.workspace);
     const editing = mode === "settings" && currentWorkspace;
     const [name, setName] = useState(editing ? currentWorkspace.name : "");
