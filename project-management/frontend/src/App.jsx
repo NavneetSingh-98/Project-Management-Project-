@@ -74,6 +74,7 @@ const App = () => {
         content = <AuthPage resetToken={resetToken} onResetDone={() => { setToken(null); setResetToken(null); }} onSignedIn={signedIn} />;
     } else {
         content = (
+            //Routes 
             <Routes>
                 <Route path="/" element={<Layout />}>
                     <Route index element={<Dashboard />} />
