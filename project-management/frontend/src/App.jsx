@@ -14,6 +14,7 @@ import { setUser, setLoading, setCurrentWorkspace } from "./features/workspaceSl
 import { loadTheme } from "./features/themeSlice";
 import useLiveUpdates from "./useLiveUpdates";
 
+
 // Read the tokens from emailed links once, then remove them from the address bar.
 const params = new URLSearchParams(window.location.search);
 const initialResetToken = params.get("reset");
@@ -27,6 +28,7 @@ const App = () => {
     const [resetToken, setResetToken] = useState(initialResetToken);
 
       useLiveUpdates(); 
+
 
     const start = useCallback(async () => {
         dispatch(setLoading(true));
