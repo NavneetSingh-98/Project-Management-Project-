@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +31,10 @@ public class AiTaskController {
     private String model;
 
     record GoalRequest(String goal) {}
+
+    record TaskInfo(String title, String status, String priority, String dueDate) {}
+
+    record SummaryRequest(String projectName, List<TaskInfo> tasks) {}
 
     @PostMapping("/tasks")
     public JsonNode generateTasks(@RequestBody GoalRequest request) {
@@ -58,6 +64,55 @@ public class AiTaskController {
                 and priority (LOW, MEDIUM or HIGH).
                 Idea: %s
                 """.formatted(idea);
+
+        return askGemini(prompt);
+    }
+
+    @PostMapping("/task")
+    public JsonNode fillTask(@RequestBody GoalRequest request) {
+        String title = validate(request.goal());
+
+        String prompt = """
+                Write details for one software task. Return only a JSON object with:
+                description (2 or 3 short sentences),
+                type (TASK, BUG, FEATURE, IMPROVEMENT or OTHER),
+                priority (LOW, MEDIUM or HIGH).
+                Task title: %s
+                """.formatted(title);
+
+        return askGemini(prompt);
+    }
+
+    @PostMapping("/summary")
+    public JsonNode summarize(@RequestBody SummaryRequest request) {
+        List<TaskInfo> tasks = request.tasks();
+        if (tasks == null || tasks.isEmpty() || tasks.size() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Summary needs 1 to 100 tasks");
+        }
+
+        StringBuilder list = new StringBuilder();
+        for (TaskInfo t : tasks) {
+            list.append("- ").append(t.title())
+                    .append(" | status: ").append(t.status())
+                    .append(" | priority: ").append(t.priority())
+                    .append(" | due: ").append(t.dueDate())
+                    .append('\n');
+        }
+        if (list.length() > 20000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Project data is too large");
+        }
+
+        String prompt = """
+                Summarize this project's progress in simple English. Return only a JSON object with:
+                summary (2 or 3 sentences),
+                risks (array of up to 3 short strings),
+                nextSteps (array of up to 3 short strings).
+                A task is overdue if its due date is before today and its status is not DONE.
+                Today: %s
+                Project: %s
+                Tasks:
+                %s
+                """.formatted(LocalDate.now(ZoneId.of("Asia/Kolkata")), request.projectName(), list);
 
         return askGemini(prompt);
     }

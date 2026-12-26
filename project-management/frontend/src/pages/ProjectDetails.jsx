@@ -9,6 +9,7 @@ import ProjectCalendar from "../components/ProjectCalendar";
 import ProjectTasks from "../components/ProjectTasks";
 import ProjectBoard from "../components/ProjectBoard";
 import AiTaskGenerator from "../components/AiTaskGenerator";
+import AiProjectSummary from "../components/AiProjectSummary";
 
 
 export default function ProjectDetail() {
@@ -126,6 +127,7 @@ export default function ProjectDetail() {
                     )}
                     {activeTab === "analytics" && (
                         <div className=" dark:bg-zinc-900/40 rounded max-w-6xl">
+                             <AiProjectSummary key={project.id} project={project} tasks={tasks} />
                             <ProjectAnalytics tasks={tasks} project={project} />
                         </div>
                     )}
