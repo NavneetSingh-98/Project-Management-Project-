@@ -12,6 +12,7 @@ import AuthPage from "./pages/AuthPage";
 import { api, getToken, setToken, loadWorkspaces } from "./api";
 import { setUser, setLoading, setCurrentWorkspace } from "./features/workspaceSlice";
 import { loadTheme } from "./features/themeSlice";
+import useLiveUpdates from "./useLiveUpdates";
 
 // Read the tokens from emailed links once, then remove them from the address bar.
 const params = new URLSearchParams(window.location.search);
@@ -24,6 +25,8 @@ const App = () => {
     const dispatch = useDispatch();
     const { user, loading } = useSelector((state) => state.workspace);
     const [resetToken, setResetToken] = useState(initialResetToken);
+
+      useLiveUpdates(); 
 
     const start = useCallback(async () => {
         dispatch(setLoading(true));

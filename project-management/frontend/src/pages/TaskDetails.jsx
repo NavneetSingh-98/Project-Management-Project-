@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarIcon, MessageCircle, PenIcon } from "lucide-react";
 import { api, normalizeComment } from "../api";
+import TaskAttachments from "../components/TaskAttachments";
 
 const TaskDetails = () => {
 
@@ -31,7 +32,8 @@ const TaskDetails = () => {
         if (!newComment.trim()) return;
         try {
             const saved = await api(`/tasks/${taskId}/comments`, { method: "POST", body: { content: newComment } });
-            setComments((prev) => [...prev, normalizeComment(saved)]);
+            // the live update may have loaded this comment already
+            setComments((prev) => [...prev.filter((c) => c.id !== saved.id), normalizeComment(saved)]);
             setNewComment("");
             toast.success("Comment added.");
         } catch (error) {
@@ -43,8 +45,8 @@ const TaskDetails = () => {
         setComments([]);
         if (!taskId) return;
         fetchComments();
-        const interval = setInterval(fetchComments, 10000);
-        return () => clearInterval(interval);
+        window.addEventListener("data-changed", fetchComments);
+        return () => window.removeEventListener("data-changed", fetchComments);
     }, [taskId]);
 
     if (!task) return <div className="text-red-500 px-4 py-6">Task not found.</div>;
@@ -131,6 +133,7 @@ const TaskDetails = () => {
                         </div>
                     </div>
                 </div>
+                <TaskAttachments />
 
                 {/* Project Info */}
                 {project && (
