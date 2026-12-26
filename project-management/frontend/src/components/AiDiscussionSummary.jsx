@@ -46,5 +46,6 @@ export default function AiDiscussionSummary({ comments }) {
                 </div>
             )}
         </div>
+
     );
 }
