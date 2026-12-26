@@ -31,11 +31,8 @@ public class AiTaskController {
     record GoalRequest(String goal) {}
 
     @PostMapping("/tasks")
-    public JsonNode generate(@RequestBody GoalRequest request) {
-        String goal = request.goal();
-        if (goal == null || goal.isBlank() || goal.length() > 500) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a goal under 500 characters");
-        }
+    public JsonNode generateTasks(@RequestBody GoalRequest request) {
+        String goal = validate(request.goal());
 
         String prompt = """
                 Break this software goal into 5 tasks. Return only a JSON array of objects with:
@@ -45,6 +42,34 @@ public class AiTaskController {
                 Goal: %s
                 """.formatted(goal);
 
+        return askGemini(prompt);
+    }
+
+    @PostMapping("/project")
+    public JsonNode generateProject(@RequestBody GoalRequest request) {
+        String idea = validate(request.goal());
+
+        String prompt = """
+                Plan a software project. Return only a JSON object with:
+                name, description,
+                priority (LOW, MEDIUM or HIGH),
+                tasks: an array of 5 objects with title, description,
+                type (TASK, BUG, FEATURE, IMPROVEMENT or OTHER)
+                and priority (LOW, MEDIUM or HIGH).
+                Idea: %s
+                """.formatted(idea);
+
+        return askGemini(prompt);
+    }
+
+    private String validate(String text) {
+        if (text == null || text.isBlank() || text.length() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter text under 500 characters");
+        }
+        return text;
+    }
+
+    private JsonNode askGemini(String prompt) {
         Map<String, Object> body = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
                 "generationConfig", Map.of("responseMimeType", "application/json"));
