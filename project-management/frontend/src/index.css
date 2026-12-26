@@ -106,3 +106,26 @@
         animation: none;
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Dropdowns in dark mode */
+.dark select {
+    color-scheme: dark;
+}
+
+.dark select option {
+    background-color: #18181b;
+    color: #f4f4f5;
+}
