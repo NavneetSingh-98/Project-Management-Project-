@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import AiDiscussionSummary from "../components/AiDiscussionSummary";
 import {
     CalendarIcon,
     MessageCircle,
@@ -94,6 +95,11 @@ const TaskDetails = () => {
                                 {comments.length} {comments.length === 1 ? "Comment" : "Comments"}
                             </span>
                         </div>
+
+
+                        
+                       <AiDiscussionSummary key={taskId} comments={comments} />
+
 
                         {/* Comments List */}
                         <div className="min-h-[220px] max-h-[60dvh] flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:max-h-none">
