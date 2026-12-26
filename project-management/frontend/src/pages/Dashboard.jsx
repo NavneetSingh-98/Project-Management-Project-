@@ -1,47 +1,81 @@
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
-import { useSelector } from 'react-redux'
-import StatsGrid from '../components/StatsGrid'
-import ProjectOverview from '../components/ProjectOverview'
-import RecentActivity from '../components/RecentActivity'
-import TasksSummary from '../components/TasksSummary'
-import CreateProjectDialog from '../components/CreateProjectDialog'
 
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 
+import StatsGrid from "../components/StatsGrid";
+import ProjectOverview from "../components/ProjectOverview";
+import RecentActivity from "../components/RecentActivity";
+import TasksSummary from "../components/TasksSummary";
+import CreateProjectDialog from "../components/CreateProjectDialog";
 
 const Dashboard = () => {
-
-    const user = useSelector((state) => state.workspace.user)
-    const [isDialogOpen, setIsDialogOpen] = useState(false)
+    const user = useSelector((state) => state.workspace.user);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     return (
-        <div className='max-w-6xl mx-auto'>
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 ">
-                <div>
-                    <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-1"> Welcome back, {user?.name || 'User'} </h1>
-                    <p className="text-gray-500 dark:text-zinc-400 text-sm"> Here's what's happening with your projects today </p>
+        <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 sm:space-y-8">
+
+            {/* Dashboard Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+                <div className="min-w-0 space-y-1">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold text-gray-900 dark:text-white break-words">
+                        Welcome back, {user?.name || "User"}
+                    </h1>
+
+                    <p className="text-sm sm:text-base text-gray-500 dark:text-zinc-400">
+                        Here's what's happening with your projects today
+                    </p>
                 </div>
 
-                <button onClick={() => setIsDialogOpen(true)} className="flex items-center gap-2 px-5 py-2 text-sm rounded bg-gradient-to-br from-blue-500 to-blue-600 text-white space-x-2 hover:opacity-90 transition" >
-                    <Plus size={16} /> New Project
+                <button
+                    type="button"
+                    onClick={() => setIsDialogOpen(true)}
+                    className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:opacity-90 active:scale-[0.98] transition"
+                >
+                    <Plus size={18} />
+                    New Project
                 </button>
 
-                <CreateProjectDialog isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
             </div>
 
-            <StatsGrid />
+            {/* Create Project Dialog */}
+            <CreateProjectDialog
+                isDialogOpen={isDialogOpen}
+                setIsDialogOpen={setIsDialogOpen}
+            />
 
-            <div className="grid lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2 space-y-8">
-                    <ProjectOverview />
-                    <RecentActivity />
+            {/* Statistics */}
+            <section className="w-full min-w-0">
+                <StatsGrid />
+            </section>
+
+            {/* Main Dashboard Content */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8">
+
+                {/* Projects and Activity */}
+                <div className="min-w-0 lg:col-span-2 space-y-5 sm:space-y-8">
+
+                    <section className="min-w-0">
+                        <ProjectOverview />
+                    </section>
+
+                    <section className="min-w-0">
+                        <RecentActivity />
+                    </section>
+
                 </div>
-                <div>
+
+                {/* Tasks Summary */}
+                <aside className="min-w-0">
                     <TasksSummary />
-                </div>
-            </div>
-        </div>
-    )
-}
+                </aside>
 
-export default Dashboard
+            </div>
+
+        </div>
+    );
+};
+
+export default Dashboard;
