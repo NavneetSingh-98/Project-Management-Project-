@@ -96,7 +96,7 @@ export default function ProjectDetail() {
                     </div>
                 ))}
             </div>
-<AiTaskGenerator  projectId={id}/>
+ <AiTaskGenerator  projectId={id}/>
             {/* Tabs */}
             <div>
                 <div className="inline-flex flex-wrap max-sm:grid grid-cols-3 gap-2 border border-zinc-200 dark:border-zinc-800 rounded overflow-hidden">
