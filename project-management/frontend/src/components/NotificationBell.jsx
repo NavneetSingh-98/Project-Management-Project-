@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { Bell } from "lucide-react";
-import { fetchNotifications, markAsRead, markAllAsRead } from "../features/notificationSlice";
+import { Bell, Trash2 } from "lucide-react";
+import { fetchNotifications, markAsRead, markAllAsRead, deleteNotification, deleteAllNotifications } from "../features/notificationSlice";
 
 export default function NotificationBell() {
     const [open, setOpen] = useState(false);
@@ -62,20 +62,34 @@ export default function NotificationBell() {
                     </div>
 
                     <div className="max-h-96 overflow-y-auto">
+                        {items.length > 0 && (
+                            <button type="button" onClick={() => dispatch(deleteAllNotifications())} className="block ml-auto px-4 py-2 text-xs text-red-500 hover:underline">
+                                Clear all
+                            </button>
+                        )}
                         {items.length === 0 ? (
                             <p className="px-4 py-8 text-center text-sm text-gray-500">No notifications yet</p>
                         ) : (
                             items.map((n) => (
-                                <button
-                                    type="button"
+                                <div
                                     key={n.id}
-                                    onClick={() => handleClick(n)}
-                                    className={`w-full text-left px-4 py-3 border-b border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 ${n.read ? "" : "bg-blue-50 dark:bg-blue-950/30"}`}
+                                    className={`flex items-start border-b border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 ${n.read ? "" : "bg-blue-50 dark:bg-blue-950/30"}`}
                                 >
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white">{n.title}</p>
-                                    <p className="text-xs text-gray-600 dark:text-zinc-400">{n.message}</p>
-                                    <p className="text-[11px] text-gray-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
-                                </button>
+                                    <button type="button" onClick={() => handleClick(n)} className="flex-1 min-w-0 text-left px-4 py-3">
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{n.title}</p>
+                                        <p className="text-xs text-gray-600 dark:text-zinc-400">{n.message}</p>
+                                        <p className="text-[11px] text-gray-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => dispatch(deleteNotification(n.id))}
+                                        aria-label="Delete notification"
+                                        title="Delete"
+                                        className="p-3 text-gray-400 hover:text-red-500"
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </button>
+                                </div>
                             ))
                         )}
                     </div>

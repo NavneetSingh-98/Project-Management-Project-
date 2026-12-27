@@ -16,6 +16,15 @@ export const markAllAsRead = createAsyncThunk("notifications/markAllAsRead", asy
     await api("/notifications/read-all", { method: "PATCH" });
 });
 
+export const deleteNotification = createAsyncThunk("notifications/delete", async (id) => {
+    await api(`/notifications/${id}`, { method: "DELETE" });
+    return id;
+});
+
+export const deleteAllNotifications = createAsyncThunk("notifications/deleteAll", async () => {
+    await api("/notifications", { method: "DELETE" });
+});
+
 const notificationSlice = createSlice({
     name: "notifications",
     initialState: { items: [] },
@@ -32,6 +41,12 @@ const notificationSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            .addCase(deleteNotification.fulfilled, (state, action) => {
+                state.items = state.items.filter((n) => n.id !== action.payload);
+            })
+            .addCase(deleteAllNotifications.fulfilled, (state) => {
+                state.items = [];
+            })
             .addCase(fetchNotifications.fulfilled, (state, action) => {
                 state.items = Array.isArray(action.payload) ? action.payload : [];
             })

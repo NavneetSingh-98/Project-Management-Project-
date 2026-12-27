@@ -1,4 +1,4 @@
-package com.pm.notification; // change to your package
+package com.pm.notification;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
@@ -10,6 +10,8 @@ public interface NotificationRepository extends MongoRepository<Notification, St
     List<Notification> findTop30ByUserIdOrderByCreatedAtDesc(String userId);
 
     List<Notification> findByUserIdAndReadFalse(String userId);
+
+    void deleteByUserId(String userId);
 
     // checks the owner too, so nobody can touch another user's notification
     Optional<Notification> findByIdAndUserId(String id, String userId);

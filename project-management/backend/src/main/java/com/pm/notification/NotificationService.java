@@ -23,6 +23,14 @@ public class NotificationService {
         repo.findByIdAndUserId(id, userId).ifPresent(n -> repo.save(n.markRead()));
     }
 
+    public void delete(String id, String userId) {
+        repo.findByIdAndUserId(id, userId).ifPresent(repo::delete);
+    }
+
+    public void deleteAll(String userId) {
+        repo.deleteByUserId(userId);
+    }
+
     public void markAllRead(String userId) {
         repo.saveAll(repo.findByUserIdAndReadFalse(userId).stream().map(Notification::markRead).toList());
     }
