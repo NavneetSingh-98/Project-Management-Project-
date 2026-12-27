@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../api";
 
+
 const titles = { login: "Sign in", register: "Create account", forgot: "Forgot password", reset: "Set a new password" };
 const input = "w-full px-3 py-2 rounded border border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 text-sm";
 const link = "text-blue-600 dark:text-blue-400 hover:underline";
@@ -44,7 +45,8 @@ const AuthPage = ({ resetToken, onResetDone, onSignedIn }) => {
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-            <form onSubmit={submit} className="w-full max-w-sm space-y-4 border border-zinc-300 dark:border-zinc-800 rounded-xl p-6">
+            <div className="w-full max-w-sm border border-zinc-300 dark:border-zinc-800 rounded-xl p-6">
+            <form onSubmit={submit} className="space-y-4">
                 <h1 className="text-xl font-semibold">{titles[mode]}</h1>
                 {mode === "register" && <input className={input} name="name" placeholder="Full name" value={form.name} onChange={change} maxLength={80} required />}
                 {mode !== "reset" && <input className={input} type="email" name="email" placeholder="Email" value={form.email} onChange={change} required />}
@@ -77,6 +79,9 @@ const AuthPage = ({ resetToken, onResetDone, onSignedIn }) => {
                     )}
                 </div>
             </form>
+
+          
+            </div>
         </div>
     );
 };
