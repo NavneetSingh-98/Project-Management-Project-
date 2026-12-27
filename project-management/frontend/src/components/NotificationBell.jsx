@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { Bell } from "lucide-react";
+import { fetchNotifications, markAsRead, markAllAsRead } from "../features/notificationSlice";
+
+export default function NotificationBell() {
+    const [open, setOpen] = useState(false);
+    const boxRef = useRef(null);
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const items = useSelector((state) => state.notifications.items);
+    const unread = items.filter((n) => !n.read).length;
+
+    // load now, then refresh every 30 seconds
+    useEffect(() => {
+        dispatch(fetchNotifications());
+        const timer = setInterval(() => dispatch(fetchNotifications()), 30000);
+        return () => clearInterval(timer);
+    }, [dispatch]);
+
+    // close when clicking outside
+    useEffect(() => {
+        const close = (e) => {
+            if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);
+        };
+        document.addEventListener("mousedown", close);
+        return () => document.removeEventListener("mousedown", close);
+    }, []);
+
+    const handleClick = (n) => {
+        if (!n.read) dispatch(markAsRead(n.id));
+        setOpen(false);
+        if (n.link) navigate(n.link);
+    };
+
+    return (
+        <div className="relative" ref={boxRef}>
+            <button
+                type="button"
+                onClick={() => setOpen(!open)}
+                aria-label="Notifications"
+                className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
+            >
+                <Bell className="size-5 text-gray-700 dark:text-zinc-200" />
+                {unread > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
+                        {unread > 9 ? "9+" : unread}
+                    </span>
+                )}
+            </button>
+
+            {open && (
+                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg z-50">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-zinc-800">
+                        <h3 className="font-semibold text-sm text-gray-900 dark:text-white">Notifications</h3>
+                        {unread > 0 && (
+                            <button type="button" onClick={() => dispatch(markAllAsRead())} className="text-xs text-blue-600 hover:underline">
+                                Mark all as read
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="max-h-96 overflow-y-auto">
+                        {items.length === 0 ? (
+                            <p className="px-4 py-8 text-center text-sm text-gray-500">No notifications yet</p>
+                        ) : (
+                            items.map((n) => (
+                                <button
+                                    type="button"
+                                    key={n.id}
+                                    onClick={() => handleClick(n)}
+                                    className={`w-full text-left px-4 py-3 border-b border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 ${n.read ? "" : "bg-blue-50 dark:bg-blue-950/30"}`}
+                                >
+                                    <p className="text-sm font-medium text-gray-900 dark:text-white">{n.title}</p>
+                                    <p className="text-xs text-gray-600 dark:text-zinc-400">{n.message}</p>
+                                    <p className="text-[11px] text-gray-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

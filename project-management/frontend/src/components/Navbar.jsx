@@ -8,6 +8,8 @@ import { assets } from '../assets/assets'
 import { useNavigate } from 'react-router-dom'
 import { api, setToken } from '../api'
 import { resetWorkspace } from '../features/workspaceSlice'
+import { clearNotifications } from '../features/notificationSlice'
+import NotificationBell from "./NotificationBell";
 
 
 const Navbar = ({ setIsSidebarOpen }) => {
@@ -42,6 +44,7 @@ const Navbar = ({ setIsSidebarOpen }) => {
         setToken(null);
         navigate('/');
         dispatch(resetWorkspace());
+        dispatch(clearNotifications());
     };
 
     return (
@@ -68,6 +71,9 @@ const Navbar = ({ setIsSidebarOpen }) => {
 
                 {/* Right section */}
                 <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 ml-2">
+
+                    {/* Notifications */}
+                    <NotificationBell />
 
                     {/* Theme Toggle */}
                     <button onClick={() => dispatch(toggleTheme())} className="size-8 flex items-center justify-center bg-white dark:bg-zinc-800 shadow rounded-lg transition hover:scale-105 active:scale-95">

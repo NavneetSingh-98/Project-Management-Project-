@@ -7,6 +7,7 @@ import com.pm.model.Task;
 import com.pm.model.TaskStatus;
 import com.pm.model.TaskType;
 import com.pm.model.User;
+import com.pm.notification.NotificationService;
 import com.pm.repo.CommentRepository;
 import com.pm.repo.TaskRepository;
 import com.pm.repo.UserRepository;
@@ -25,14 +26,17 @@ public class TaskService {
     private final UserRepository users;
     private final AccessService access;
     private final MailService mail;
+    private final NotificationService notifications;
 
     public TaskService(TaskRepository tasks, CommentRepository comments, UserRepository users,
-                       AccessService access, MailService mail) {
+                       AccessService access, MailService mail,
+                       NotificationService notifications) {
         this.tasks = tasks;
         this.comments = comments;
         this.users = users;
         this.access = access;
         this.mail = mail;
+        this.notifications = notifications;
     }
 
     /** A null field means "leave unchanged". An empty assigneeId means "unassign". */
@@ -98,8 +102,11 @@ public class TaskService {
         recipients.add(project.teamLead);
         recipients.remove(null);
         recipients.remove(me.id);
-        users.findAllById(recipients).forEach(user -> mail.send(user.email, "New comment on " + task.title,
-                me.name + " wrote:\n\n" + comment.content));
+        users.findAllById(recipients).forEach(user -> {
+            notifications.send(user.id, "COMMENT_ADDED", "New comment on " + task.title,
+                    me.name + " commented on this task", taskLink(task));
+            mail.send(user.email, "New comment on " + task.title, me.name + " wrote:\n\n" + comment.content);
+        });
         return comment;
     }
 
@@ -134,8 +141,17 @@ public class TaskService {
         if (task.assigneeId == null || task.assigneeId.equals(by.id)) {
             return;
         }
-        users.findById(task.assigneeId).ifPresent(user -> mail.send(user.email, "New task: " + task.title,
-                "Hi " + user.name + ",\n\n" + by.name + " assigned you \"" + task.title + "\" in " + project.name
-                        + ".\nDue date: " + task.dueDate));
+        users.findById(task.assigneeId).ifPresent(user -> {
+            notifications.send(user.id, "TASK_ASSIGNED", "New task: " + task.title,
+                    by.name + " assigned you a task in " + project.name, taskLink(task));
+            mail.send(user.email, "New task: " + task.title,
+                    "Hi " + user.name + ",\n\n" + by.name + " assigned you \"" + task.title + "\" in " + project.name
+                            + ".\nDue date: " + task.dueDate);
+        });
+    }
+
+    // must match the task details route in your React app
+    private String taskLink(Task task) {
+        return "/taskDetails?projectId=" + task.projectId + "&taskId=" + task.id;
     }
 }
