@@ -12,6 +12,7 @@ import AiTaskGenerator from "../components/AiTaskGenerator";
 import AiProjectSummary from "../components/AiProjectSummary";
 
 
+
 export default function ProjectDetail() {
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -146,6 +147,7 @@ export default function ProjectDetail() {
 
             {/* Create Task Modal */}
             {showCreateTask && <CreateTaskDialog showCreateTask={showCreateTask} setShowCreateTask={setShowCreateTask} projectId={id} />}
+
         </div>
     );
 }
