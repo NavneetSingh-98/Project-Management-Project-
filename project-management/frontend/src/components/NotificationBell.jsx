@@ -51,7 +51,7 @@ export default function NotificationBell() {
             </button>
 
             {open && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg z-50">
+                <div className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg z-50">
                     <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-zinc-800">
                         <h3 className="font-semibold text-sm text-gray-900 dark:text-white">Notifications</h3>
                         {unread > 0 && (
