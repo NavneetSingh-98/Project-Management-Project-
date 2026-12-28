@@ -44,7 +44,9 @@ public class TaskController {
 
     record DeleteTasks(@NotEmpty List<String> ids) {}
 
-    record CommentBody(@NotBlank @Size(max = 2000) String content) {}
+    // CHANGED: added mentions User Can mention to each other 
+    record CommentBody(@NotBlank @Size(max = 2000) String content,
+                       @Size(max = 20) List<String> mentions) {}
 
     @PostMapping("/projects/{projectId}/tasks")
     public Map<String, String> create(@AuthenticationPrincipal User me, @PathVariable String projectId,
@@ -70,6 +72,7 @@ public class TaskController {
     @PostMapping("/tasks/{id}/comments")
     public Map<String, Object> addComment(@AuthenticationPrincipal User me, @PathVariable String id,
                                           @Valid @RequestBody CommentBody body) {
-        return views.comment(service.addComment(id, me, body.content()));
+        // CHANGED: pass mentions to the service
+        return views.comment(service.addComment(id, me, body.content(), body.mentions()));
     }
 }

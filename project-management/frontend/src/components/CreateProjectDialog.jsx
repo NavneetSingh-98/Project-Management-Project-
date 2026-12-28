@@ -140,9 +140,9 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
     if (!isDialogOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/20 p-4 text-left backdrop-blur dark:bg-black/60 sm:items-center sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/20 p-4 text-left backdrop-blur dark:bg-black/60 sm:items-center sm:p-6 modal-overlay">
             {/* Dialog */}
-            <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-4 text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 sm:max-h-[calc(100dvh-3rem)] sm:p-6">
+            <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-4 text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 sm:max-h-[calc(100dvh-3rem)] sm:p-6 modal-box">
                 {/* Close Button */}
                 <button type="button" aria-label="Close dialog" onClick={() => setIsDialogOpen(false)} className="absolute right-3 top-3 rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
                     <XIcon className="size-5" />

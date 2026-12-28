@@ -7,6 +7,7 @@ import com.pm.model.Task;
 import com.pm.model.TaskStatus;
 import com.pm.model.TaskType;
 import com.pm.model.User;
+import com.pm.notification.MentionService;
 import com.pm.notification.NotificationService;
 import com.pm.repo.CommentRepository;
 import com.pm.repo.TaskRepository;
@@ -27,16 +28,18 @@ public class TaskService {
     private final AccessService access;
     private final MailService mail;
     private final NotificationService notifications;
+    private final MentionService mentionService;
 
     public TaskService(TaskRepository tasks, CommentRepository comments, UserRepository users,
                        AccessService access, MailService mail,
-                       NotificationService notifications) {
+                       NotificationService notifications, MentionService mentionService) {
         this.tasks = tasks;
         this.comments = comments;
         this.users = users;
         this.access = access;
         this.mail = mail;
         this.notifications = notifications;
+        this.mentionService = mentionService;
     }
 
     /** A null field means "leave unchanged". An empty assigneeId means "unassign". */
@@ -88,7 +91,7 @@ public class TaskService {
         return comments.findByTaskIdOrderByCreatedAtAsc(taskId);
     }
 
-    public Comment addComment(String taskId, User me, String content) {
+    public Comment addComment(String taskId, User me, String content, List<String> mentions) {
         Task task = access.task(taskId);
         Project project = access.joinedProject(task.projectId, me);
         Comment comment = new Comment();
@@ -97,14 +100,23 @@ public class TaskService {
         comment.content = content.trim();
         comments.save(comment);
 
+        Set<String> memberIds = new HashSet<>(project.memberIds);
+        memberIds.add(project.teamLead);
+        mentionService.notifyMentions(mentions, memberIds, me.id, me.name,
+                task.title, task.projectId, task.id);
+        Set<String> mentioned = mentions == null ? new HashSet<>() : new HashSet<>(mentions);
+
         Set<String> recipients = new HashSet<>();
         recipients.add(task.assigneeId);
         recipients.add(project.teamLead);
         recipients.remove(null);
         recipients.remove(me.id);
         users.findAllById(recipients).forEach(user -> {
-            notifications.send(user.id, "COMMENT_ADDED", "New comment on " + task.title,
-                    me.name + " commented on this task", taskLink(task));
+            // mentioned users already got a notification
+            if (!mentioned.contains(user.id)) {
+                notifications.send(user.id, "COMMENT_ADDED", "New comment on " + task.title,
+                        me.name + " commented on this task", taskLink(task));
+            }
             mail.send(user.email, "New comment on " + task.title, me.name + " wrote:\n\n" + comment.content);
         });
         return comment;

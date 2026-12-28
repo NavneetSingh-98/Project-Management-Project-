@@ -4,6 +4,9 @@ import { useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import AiDiscussionSummary from "../components/AiDiscussionSummary";
+import MentionInput from "../components/MentionInput";
+import MentionText from "../components/MentionText";
+import { getMentionIds } from "../components/mentions";
 import {
     CalendarIcon,
     MessageCircle,
@@ -30,6 +33,15 @@ const TaskDetails = () => {
     const project = currentWorkspace?.projects?.find((p) => p.id === projectId);
     const task = project?.tasks?.find((t) => t.id === taskId);
 
+    // People who can be mentioned
+    const members = (project?.members ?? [])
+        .map((m) => m.user ?? m)
+        .filter((m) => m?.id && m?.name)
+        .map((m) => ({ id: m.id, name: m.name, image: m.image }));
+
+    // You can't mention yourself
+    const mentionable = members.filter((m) => m.id !== user?.id);
+
     const fetchComments = async () => {
         try {
             const data = await api(`/tasks/${taskId}/comments`);
@@ -45,9 +57,10 @@ const TaskDetails = () => {
         setPosting(true);
 
         try {
+            const content = newComment.trim();
             const saved = await api(`/tasks/${taskId}/comments`, {
                 method: "POST",
-                body: { content: newComment.trim() },
+                body: { content, mentions: getMentionIds(content, mentionable) },
             });
 
             setComments((prev) => [...prev.filter((c) => c.id !== saved.id), normalizeComment(saved)]);
@@ -96,10 +109,7 @@ const TaskDetails = () => {
                             </span>
                         </div>
 
-
-                        
-                       <AiDiscussionSummary key={taskId} comments={comments} />
-
+                        <AiDiscussionSummary key={taskId} comments={comments} />
 
                         {/* Comments List */}
                         <div className="min-h-[220px] max-h-[60dvh] flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:max-h-none">
@@ -124,7 +134,7 @@ const TaskDetails = () => {
                                                     </span>
                                                 </div>
                                                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 dark:text-zinc-300 [overflow-wrap:anywhere]">
-                                                    {comment.content}
+                                                    <MentionText text={comment.content ?? ""} members={members} />
                                                 </p>
                                             </div>
                                         </div>
@@ -144,20 +154,22 @@ const TaskDetails = () => {
                         {/* Comment Input */}
                         <div className="w-full min-w-0 border-t border-gray-200 p-3 sm:p-4 dark:border-zinc-800">
                             <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
-                                <textarea
-                                    value={newComment}
-                                    onChange={(e) => setNewComment(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                                            e.preventDefault();
-                                            handleAddComment();
-                                        }
-                                    }}
-                                    placeholder="Write a comment..."
-                                    rows={3}
-                                    disabled={posting}
-                                    className="block w-full min-w-0 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-base sm:text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:placeholder:text-zinc-500"
-                                />
+                                <div className="w-full min-w-0 flex-1">
+                                    <MentionInput
+                                        value={newComment}
+                                        onChange={setNewComment}
+                                        members={mentionable}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                                e.preventDefault();
+                                                handleAddComment();
+                                            }
+                                        }}
+                                        placeholder="Write a comment... use @ to mention"
+                                        disabled={posting}
+                                        className="block w-full min-w-0 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-base sm:text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:placeholder:text-zinc-500"
+                                    />
+                                </div>
                                 <button
                                     type="button"
                                     onClick={handleAddComment}

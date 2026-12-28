@@ -15,6 +15,7 @@ import { loadTheme } from "./features/themeSlice";
 import useLiveUpdates from "./useLiveUpdates";
 
 
+
 // Read the tokens from emailed links once, then remove them from the address bar.
 const params = new URLSearchParams(window.location.search);
 const initialResetToken = params.get("reset");
@@ -73,6 +74,7 @@ const App = () => {
         content = (
             <div role="status" aria-label="Loading" className="min-h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
                 <div className="size-12 rounded-full border-4 border-blue-600/30 border-t-blue-600 animate-spin" />
+           
             </div>
         );
     } else if (!user || resetToken) {

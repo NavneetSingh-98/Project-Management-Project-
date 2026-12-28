@@ -28,9 +28,9 @@ export default function StatsGrid() {
         },
         {
             icon: CheckCircle,
-            title: "Completed Projects",
+            title: "Completed",
             value: stats.completedProjects,
-            subtitle: `of ${stats.totalProjects} total`,
+            subtitle: `of ${stats.totalProjects} total projects`,
             bgColor: "bg-emerald-500/10",
             textColor: "text-emerald-500",
         },
