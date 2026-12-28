@@ -11,6 +11,7 @@ import ProjectBoard from "../components/ProjectBoard";
 import AiTaskGenerator from "../components/AiTaskGenerator";
 import AiProjectSummary from "../components/AiProjectSummary";
 import RiskAlert from "../components/RiskAlert";
+import GitHubIntegration from "../components/GitHubIntegration";
 
 
 
@@ -100,6 +101,9 @@ export default function ProjectDetail() {
             </div>
             {/* AI Risk Alert */}
             <RiskAlert key={project.id} projectId={project.id} />
+
+            {/* GitHub Integration */}
+            <GitHubIntegration key={`github-${project.id}`} projectId={project.id} />
 
             <AiTaskGenerator projectId={id} />
             {/* Tabs */}

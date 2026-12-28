@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { api, normalizeComment } from "../api";
 import TaskAttachments from "../components/TaskAttachments";
+import TaskCommits from "../components/TaskCommits";
 
 // Placeholder bubbles shown while comments load
 const CommentSkeleton = () => (
@@ -287,6 +288,8 @@ const TaskDetails = () => {
 
                     {/* Task Attachments (the component has its own card) */}
                     <TaskAttachments />
+
+                    <TaskCommits key={task.id} taskId={task.id} />
 
                     {/* Project Details */}
                     {project && (
