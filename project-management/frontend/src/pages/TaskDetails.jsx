@@ -18,6 +18,24 @@ import {
 import { api, normalizeComment } from "../api";
 import TaskAttachments from "../components/TaskAttachments";
 
+// Placeholder bubbles shown while comments load
+const CommentSkeleton = () => (
+    <div role="status" aria-label="Loading comments" className="flex animate-pulse flex-col gap-4">
+        {["justify-start", "justify-end", "justify-start"].map((side, i) => (
+            <div key={i} className={`flex ${side}`}>
+                <div className="w-3/4 max-w-sm rounded-xl border border-gray-200 p-3 dark:border-zinc-800">
+                    <div className="mb-3 flex items-center gap-2">
+                        <div className="size-6 rounded-full bg-gray-200 dark:bg-zinc-700" />
+                        <div className="h-3 w-24 rounded bg-gray-200 dark:bg-zinc-700" />
+                    </div>
+                    <div className="mb-2 h-3 w-full rounded bg-gray-200 dark:bg-zinc-700" />
+                    <div className="h-3 w-2/3 rounded bg-gray-200 dark:bg-zinc-700" />
+                </div>
+            </div>
+        ))}
+    </div>
+);
+
 const TaskDetails = () => {
     const [searchParams] = useSearchParams();
 
@@ -29,6 +47,7 @@ const TaskDetails = () => {
     const [comments, setComments] = useState([]);
     const [newComment, setNewComment] = useState("");
     const [posting, setPosting] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     const project = currentWorkspace?.projects?.find((p) => p.id === projectId);
     const task = project?.tasks?.find((t) => t.id === taskId);
@@ -48,6 +67,8 @@ const TaskDetails = () => {
             setComments(data.map(normalizeComment));
         } catch (error) {
             console.error(error);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -76,6 +97,7 @@ const TaskDetails = () => {
     useEffect(() => {
         setComments([]);
         if (!taskId) return;
+        setLoading(true);
         fetchComments();
         window.addEventListener("data-changed", fetchComments);
         return () => window.removeEventListener("data-changed", fetchComments);
@@ -105,7 +127,7 @@ const TaskDetails = () => {
                                 </div>
                             </div>
                             <span className="shrink-0 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-                                {comments.length} {comments.length === 1 ? "Comment" : "Comments"}
+                                {loading ? "Loading..." : `${comments.length} ${comments.length === 1 ? "Comment" : "Comments"}`}
                             </span>
                         </div>
 
@@ -113,7 +135,9 @@ const TaskDetails = () => {
 
                         {/* Comments List */}
                         <div className="min-h-[220px] max-h-[60dvh] flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:max-h-none">
-                            {comments.length > 0 ? (
+                            {loading ? (
+                                <CommentSkeleton />
+                            ) : comments.length > 0 ? (
                                 <div className="flex min-w-0 flex-col gap-4">
                                     {comments.map((comment) => (
                                         <div key={comment.id} className={`flex w-full min-w-0 ${comment.user?.id === user?.id ? "justify-end" : "justify-start"}`}>

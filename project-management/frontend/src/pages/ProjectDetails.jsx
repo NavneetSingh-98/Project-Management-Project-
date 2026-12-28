@@ -10,6 +10,7 @@ import ProjectTasks from "../components/ProjectTasks";
 import ProjectBoard from "../components/ProjectBoard";
 import AiTaskGenerator from "../components/AiTaskGenerator";
 import AiProjectSummary from "../components/AiProjectSummary";
+import RiskAlert from "../components/RiskAlert";
 
 
 
@@ -97,7 +98,10 @@ export default function ProjectDetail() {
                     </div>
                 ))}
             </div>
- <AiTaskGenerator  projectId={id}/>
+            {/* AI Risk Alert */}
+            <RiskAlert key={project.id} projectId={project.id} />
+
+            <AiTaskGenerator projectId={id} />
             {/* Tabs */}
             <div>
                 <div className="inline-flex flex-wrap max-sm:grid grid-cols-3 gap-2 border border-zinc-200 dark:border-zinc-800 rounded overflow-hidden">
