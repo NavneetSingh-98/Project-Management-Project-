@@ -194,3 +194,52 @@
 .stagger > *:nth-child(4) { animation-delay: 0.24s; }
 .stagger > *:nth-child(5) { animation-delay: 0.32s; }
 .stagger > *:nth-child(6) { animation-delay: 0.40s; }
+
+
+
+
+
+
+
+
+
+
+
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.pop-in {
+  animation: popIn 0.18s ease-out backwards;
+}
+
+/* Delete: tilt the trash icon */
+.trash-icon {
+  transition: transform 0.15s ease;
+}
+.delete-btn:hover .trash-icon {
+  transform: rotate(-12deg) scale(1.15);
+}
+
+/* Undo: countdown line */
+.undo-btn {
+  position: relative;
+  overflow: hidden;
+}
+.undo-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  animation: countdown 8s linear forwards;
+}
+
+@keyframes countdown {
+  to { transform: scaleX(0); }
+}

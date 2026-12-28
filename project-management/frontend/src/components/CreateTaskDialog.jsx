@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import { api, runAction } from "../api";
+import SimilarTasks from "./SimilarTasks";
 
 const fieldClass =
     "w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1";
@@ -67,6 +68,7 @@ export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, pr
                                 {isGenerating ? "Writing..." : "Fill with AI"}
                             </button>
                         </div>
+                        <SimilarTasks projectId={projectId} title={formData.title} />
                     </div>
 
                     {/* Description */}

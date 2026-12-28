@@ -1,9 +1,9 @@
 import { format } from "date-fns";
 import { useDispatch } from "react-redux";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, runAction } from "../api";
-import { Bug, CalendarIcon, GitCommit, MessageSquare, Square, Trash, XIcon, Zap } from "lucide-react";
+import { Bug, CalendarIcon, GitCommit, Loader2, MessageSquare, Square, Trash, Undo2, XIcon, Zap } from "lucide-react";
 
 const typeIcons = {
     BUG: { icon: Bug, color: "text-red-600 dark:text-red-400" },
@@ -57,11 +57,37 @@ const ProjectTasks = ({ tasks }) => {
         await runAction(dispatch, () => api(`/tasks/${taskId}`, { method: "PATCH", body: { status: newStatus } }), "Task status updated");
     };
 
+    const [undo, setUndo] = useState(null);
+    const [busy, setBusy] = useState(""); // "delete", "restore" or ""
+
+    // hide the Undo button after 8 seconds
+    useEffect(() => {
+        if (!undo) return;
+        const timer = setTimeout(() => setUndo(null), 8000);
+        return () => clearTimeout(timer);
+    }, [undo]);
+
     const handleDelete = async () => {
-        if (!window.confirm("Are you sure you want to delete the selected tasks?")) return;
-        if (await runAction(dispatch, () => api("/tasks/delete", { method: "POST", body: { ids: selectedTasks } }), "Tasks deleted")) {
+        if (busy) return;
+        const ids = selectedTasks;
+        let batch;
+        setBusy("delete");
+        const ok = await runAction(dispatch, async () => {
+            batch = await api("/tasks/trash", { method: "POST", body: { ids } });
+        }, "Tasks deleted");
+        setBusy("");
+        if (ok) {
             setSelectedTasks([]);
+            setUndo({ batchId: batch.batchId, count: ids.length });
         }
+    };
+
+    const handleUndo = async () => {
+        const { batchId } = undo;
+        setUndo(null);
+        setBusy("restore");
+        await runAction(dispatch, () => api(`/tasks/trash/${batchId}/restore`, { method: "POST" }), "Restored");
+        setBusy("");
     };
 
     return (
@@ -112,8 +138,21 @@ const ProjectTasks = ({ tasks }) => {
                 )}
 
                 {selectedTasks.length > 0 && (
-                    <button type="button" onClick={handleDelete} className="px-3 py-1 flex items-center gap-2 rounded bg-gradient-to-br from-indigo-400 to-indigo-500 text-zinc-100 dark:text-zinc-200 text-sm transition-colors" >
-                        <Trash className="size-3" /> Delete
+                    <button type="button" onClick={handleDelete} disabled={!!busy} className="disabled:opacity-70 disabled:cursor-wait px-3 py-1 flex items-center gap-2 rounded bg-gradient-to-br from-indigo-400 to-indigo-500 text-zinc-100 dark:text-zinc-200 text-sm pop-in delete-btn" >
+                        {busy === "delete" ? <Loader2 className="size-3 animate-spin" /> : <Trash className="size-3 trash-icon" />}
+                        {busy === "delete" ? "Deleting..." : "Delete"}
+                    </button>
+                )}
+
+                {busy === "restore" && (
+                    <span role="status" className="px-3 py-1 flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+                        <Loader2 className="size-3 animate-spin" /> Restoring...
+                    </span>
+                )}
+
+                {undo && (
+                    <button type="button" onClick={handleUndo} key={undo.batchId} className="pop-in undo-btn px-3 py-1 flex items-center gap-2 rounded border border-blue-500 text-blue-600 dark:text-blue-400 text-sm" >
+                        <Undo2 className="size-3" /> Undo delete ({undo.count})
                     </button>
                 )}
             </div>

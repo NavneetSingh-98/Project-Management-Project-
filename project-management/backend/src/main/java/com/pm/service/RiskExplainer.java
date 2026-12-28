@@ -4,8 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pm.model.Task;
 import com.pm.model.TaskStatus;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,8 +19,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.DigestUtils;
 import org.springframework.web.client.RestClient;
 
 /** Gemini writes the explanation. The risk level always comes from RiskService. */
@@ -25,16 +30,21 @@ import org.springframework.web.client.RestClient;
 public class RiskExplainer {
     private static final Logger log = LoggerFactory.getLogger(RiskExplainer.class);
 
+    private static final Duration CACHE_TIME = Duration.ofHours(6);
+
     private final ObjectMapper mapper = new ObjectMapper();
+    private final StringRedisTemplate redis;
     private final MongoTemplate mongo;
     private final RestClient client;
     private final String apiKey;
     private final String model;
 
     public RiskExplainer(MongoTemplate mongo,
+                         StringRedisTemplate redis,
                          @Value("${gemini.api-key}") String apiKey,
                          @Value("${gemini.model}") String model) {
         this.mongo = mongo;
+        this.redis = redis;
         this.apiKey = apiKey;
         this.model = model;
 
@@ -54,6 +64,7 @@ public class RiskExplainer {
             String tasks = mongo.find(Query.query(Criteria.where("projectId").is(projectId)), Task.class)
                     .stream()
                     .filter(t -> t.status != TaskStatus.DONE)
+                    .sorted(Comparator.comparing((Task t) -> t.id)) // same order, same cache key
                     .limit(20)
                     .map(t -> "- " + t.title + " | priority: " + t.priority + " | due: " + t.dueDate)
                     .collect(Collectors.joining("\n"));
@@ -71,6 +82,15 @@ public class RiskExplainer {
                     %s
                     """.formatted(LocalDate.now(ZoneId.of("Asia/Kolkata")), risk.level(), risk.summary(),
                     risk.daysLeft() == null ? "no end date" : risk.daysLeft(), tasks);
+
+            // The prompt holds all the facts, so any change gives a new key
+            String key = "risk:" + projectId + ":"
+                    + DigestUtils.md5DigestAsHex(prompt.getBytes(StandardCharsets.UTF_8));
+
+            String cached = readCache(key);
+            if (cached != null) {
+                return mapper.readValue(cached, RiskService.Risk.class);
+            }
 
             Map<String, Object> body = Map.of(
                     "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
@@ -96,11 +116,31 @@ public class RiskExplainer {
 
             if (summary.isBlank() || suggestions.isEmpty()) return risk;
 
-            return new RiskService.Risk(risk.level(), risk.openTasks(), risk.overdueTasks(),
-                    risk.daysLeft(), summary, suggestions);
+            RiskService.Risk result = new RiskService.Risk(risk.level(), risk.openTasks(),
+                    risk.overdueTasks(), risk.daysLeft(), summary, suggestions);
+            writeCache(key, mapper.writeValueAsString(result));
+            return result;
         } catch (Exception e) {
             log.warn("Gemini risk explanation failed, using the rule-based text", e);
             return risk;
+        }
+    }
+
+    // A Redis problem must never break the feature
+    private String readCache(String key) {
+        try {
+            return redis.opsForValue().get(key);
+        } catch (RuntimeException e) {
+            log.warn("Cache read failed: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private void writeCache(String key, String value) {
+        try {
+            redis.opsForValue().set(key, value, CACHE_TIME);
+        } catch (RuntimeException e) {
+            log.warn("Cache write failed: {}", e.getMessage());
         }
     }
 }
