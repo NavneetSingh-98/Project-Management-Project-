@@ -24,6 +24,9 @@ import RiskAlert from "../components/RiskAlert";
 import GitHubIntegration from "../components/GitHubIntegration";
 import MilestoneSection from "../components/MilestoneSection";
 
+// Recently Viewed import
+import { saveRecentlyViewedProject } from "../components/RecentlyViewedProjects";
+
 export default function ProjectDetail() {
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -47,14 +50,20 @@ export default function ProjectDetail() {
         if (tab) setActiveTab(tab);
     }, [tab]);
 
+    // Load project and save it to Recently Viewed
     useEffect(() => {
         if (projects && projects.length > 0) {
             const proj = projects.find(
-                (p) => p.id === id || p._id === id
+                (p) => String(p.id || p._id) === String(id)
             );
 
             setProject(proj || null);
             setTasks(proj?.tasks || []);
+
+            // Save project when successfully loaded
+            if (proj) {
+                saveRecentlyViewedProject(proj);
+            }
         } else {
             setProject(null);
             setTasks([]);

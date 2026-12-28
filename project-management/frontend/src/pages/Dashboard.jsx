@@ -10,6 +10,7 @@ import TasksSummary from "../components/TasksSummary";
 import CreateProjectDialog from "../components/CreateProjectDialog";
 import CustomizeDashboard from "../components/CustomizeDashboard";
 import MilestoneDashboard from "../components/MilestoneDashboard";
+import RecentlyViewedProjects from "../components/RecentlyViewedProjects";
 
 const defaultWidgets = [
     { id: "stats", label: "Statistics Grid", visible: true },
@@ -197,6 +198,7 @@ const Dashboard = () => {
                             {widgetComponents[widget.id]}
                         </div>
                     ))}
+                    <RecentlyViewedProjects />
 
                 </div>
 
