@@ -9,16 +9,22 @@ import RecentActivity from "../components/RecentActivity";
 import TasksSummary from "../components/TasksSummary";
 import CreateProjectDialog from "../components/CreateProjectDialog";
 import CustomizeDashboard from "../components/CustomizeDashboard";
+import MilestoneDashboard from "../components/MilestoneDashboard";
 
 const defaultWidgets = [
     { id: "stats", label: "Statistics Grid", visible: true },
     { id: "overview", label: "Project Overview", visible: true },
     { id: "activity", label: "Recent Activity", visible: true },
     { id: "tasks", label: "Tasks Summary", visible: true },
+    { id: "milestones", label: "Milestone Overview", visible: true },
 ];
 
 const Dashboard = () => {
     const user = useSelector((state) => state.workspace.user);
+
+    const projects = useSelector(
+        (state) => state.workspace.currentWorkspace?.projects || []
+    );
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
@@ -37,11 +43,10 @@ const Dashboard = () => {
 
                 if (Array.isArray(parsed)) {
                     const merged = [
-                        ...parsed.filter(
-                            (item) =>
-                                defaultWidgets.some(
-                                    (widget) => widget.id === item.id
-                                )
+                        ...parsed.filter((item) =>
+                            defaultWidgets.some(
+                                (widget) => widget.id === item.id
+                            )
                         ),
                         ...defaultWidgets.filter(
                             (widget) =>
@@ -52,10 +57,18 @@ const Dashboard = () => {
                     ];
 
                     setPreferences(merged);
+                } else {
+                    setPreferences(defaultWidgets);
                 }
+            } else {
+                setPreferences(defaultWidgets);
             }
         } catch (error) {
-            console.error("Failed to load dashboard preferences:", error);
+            console.error(
+                "Failed to load dashboard preferences:",
+                error
+            );
+            setPreferences(defaultWidgets);
         }
     }, [user?.id]);
 
@@ -69,7 +82,10 @@ const Dashboard = () => {
                 JSON.stringify(updatedWidgets)
             );
         } catch (error) {
-            console.error("Failed to save dashboard preferences:", error);
+            console.error(
+                "Failed to save dashboard preferences:",
+                error
+            );
         }
     };
 
@@ -79,6 +95,12 @@ const Dashboard = () => {
         overview: <ProjectOverview />,
         activity: <RecentActivity />,
         tasks: <TasksSummary />,
+        milestones: (
+            <MilestoneDashboard
+                projects={projects}
+                userId={user?.id || user?._id}
+            />
+        ),
     };
 
     const visibleWidgets = preferences.filter(
@@ -86,7 +108,10 @@ const Dashboard = () => {
     );
 
     const mainWidgets = visibleWidgets.filter(
-        (widget) => widget.id === "overview" || widget.id === "activity"
+        (widget) =>
+            widget.id === "overview" ||
+            widget.id === "activity" ||
+            widget.id === "milestones"
     );
 
     const sideWidgets = visibleWidgets.filter(

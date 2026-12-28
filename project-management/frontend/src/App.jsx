@@ -13,6 +13,8 @@ import { api, getToken, setToken, loadWorkspaces } from "./api";
 import { setUser, setLoading, setCurrentWorkspace } from "./features/workspaceSlice";
 import { loadTheme } from "./features/themeSlice";
 import useLiveUpdates from "./useLiveUpdates";
+import CelebrationTest from "./pages/CelebrationTest";
+
 
 
 
@@ -89,6 +91,7 @@ const App = () => {
                     <Route path="projects" element={<Projects />} />
                     <Route path="projectsDetail" element={<ProjectDetails />} />
                     <Route path="taskDetails" element={<TaskDetails />} />
+                    <Route path="/celebration-test" element={<CelebrationTest />} />
                 </Route>
             </Routes>
         );
