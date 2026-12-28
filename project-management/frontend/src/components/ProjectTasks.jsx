@@ -1,8 +1,9 @@
 import { format } from "date-fns";
 import { useDispatch } from "react-redux";
 import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate} from "react-router-dom";
 import { api, runAction } from "../api";
+
 import { Bug, CalendarIcon, GitCommit, Loader2, MessageSquare, Square, Trash, Undo2, XIcon, Zap } from "lucide-react";
 
 const typeIcons = {
@@ -22,6 +23,8 @@ const priorityTexts = {
 const ProjectTasks = ({ tasks }) => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    // const [searchParams] = useSearchParams();
+    // const projectId = searchParams.get("id");
     const [selectedTasks, setSelectedTasks] = useState([]);
 
     const [filters, setFilters] = useState({
@@ -92,6 +95,8 @@ const ProjectTasks = ({ tasks }) => {
 
     return (
         <div>
+            {/* <QuickAddTask key={projectId} projectId={projectId} /> */}
+
             {/* Filters */}
             <div className="flex flex-wrap gap-4 mb-4">
                 {["status", "type", "priority", "assignee"].map((name) => {
@@ -291,3 +296,4 @@ const ProjectTasks = ({ tasks }) => {
 };
 
 export default ProjectTasks;
+

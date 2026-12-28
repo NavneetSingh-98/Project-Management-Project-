@@ -1,46 +1,184 @@
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
-import { useSelector } from 'react-redux'
-import StatsGrid from '../components/StatsGrid'
-import ProjectOverview from '../components/ProjectOverview'
-import RecentActivity from '../components/RecentActivity'
-import TasksSummary from '../components/TasksSummary'
-import CreateProjectDialog from '../components/CreateProjectDialog'
+
+import { useState, useEffect } from "react";
+import { Plus, Settings2 } from "lucide-react";
+import { useSelector } from "react-redux";
+
+import StatsGrid from "../components/StatsGrid";
+import ProjectOverview from "../components/ProjectOverview";
+import RecentActivity from "../components/RecentActivity";
+import TasksSummary from "../components/TasksSummary";
+import CreateProjectDialog from "../components/CreateProjectDialog";
+import CustomizeDashboard from "../components/CustomizeDashboard";
+
+const defaultWidgets = [
+    { id: "stats", label: "Statistics Grid", visible: true },
+    { id: "overview", label: "Project Overview", visible: true },
+    { id: "activity", label: "Recent Activity", visible: true },
+    { id: "tasks", label: "Tasks Summary", visible: true },
+];
 
 const Dashboard = () => {
+    const user = useSelector((state) => state.workspace.user);
 
-    const user = useSelector((state) => state.workspace.user)
-    const [isDialogOpen, setIsDialogOpen] = useState(false)
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+
+    const [preferences, setPreferences] = useState(defaultWidgets);
+
+    // Load saved frontend preferences
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(
+                `dashboardPreferences_${user?.id}`
+            );
+
+            if (saved) {
+                const parsed = JSON.parse(saved);
+
+                if (Array.isArray(parsed)) {
+                    const merged = [
+                        ...parsed.filter(
+                            (item) =>
+                                defaultWidgets.some(
+                                    (widget) => widget.id === item.id
+                                )
+                        ),
+                        ...defaultWidgets.filter(
+                            (widget) =>
+                                !parsed.some(
+                                    (item) => item.id === widget.id
+                                )
+                        ),
+                    ];
+
+                    setPreferences(merged);
+                }
+            }
+        } catch (error) {
+            console.error("Failed to load dashboard preferences:", error);
+        }
+    }, [user?.id]);
+
+    // Save preferences
+    const handleSavePreferences = (updatedWidgets) => {
+        setPreferences(updatedWidgets);
+
+        try {
+            localStorage.setItem(
+                `dashboardPreferences_${user?.id}`,
+                JSON.stringify(updatedWidgets)
+            );
+        } catch (error) {
+            console.error("Failed to save dashboard preferences:", error);
+        }
+    };
+
+    // Dashboard widget components
+    const widgetComponents = {
+        stats: <StatsGrid />,
+        overview: <ProjectOverview />,
+        activity: <RecentActivity />,
+        tasks: <TasksSummary />,
+    };
+
+    const visibleWidgets = preferences.filter(
+        (widget) => widget.visible
+    );
+
+    const mainWidgets = visibleWidgets.filter(
+        (widget) => widget.id === "overview" || widget.id === "activity"
+    );
+
+    const sideWidgets = visibleWidgets.filter(
+        (widget) => widget.id === "tasks"
+    );
 
     return (
-        <div className='w-full min-w-0 max-w-6xl mx-auto space-y-6'>
+        <div className="w-full min-w-0 max-w-6xl mx-auto space-y-6">
+
+            {/* Dashboard Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+
                 <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-1 break-words"> Welcome back, {user?.name || 'User'} </h1>
-                    <p className="text-gray-500 dark:text-zinc-400 text-sm"> Here's what's happening with your projects today </p>
+                    <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-1 break-words">
+                        Welcome back, {user?.name || "User"}
+                    </h1>
+
+                    <p className="text-gray-500 dark:text-zinc-400 text-sm">
+                        Here's what's happening with your projects today
+                    </p>
                 </div>
 
-                <button onClick={() => setIsDialogOpen(true)} className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-2 px-5 py-2 text-sm rounded bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:opacity-90 transition" >
-                    <Plus size={16} /> New Project
-                </button>
+                {/* Dashboard Actions */}
+                <div className="w-full lg:w-auto flex flex-col sm:flex-row gap-2">
 
-                <CreateProjectDialog isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
+                    <button
+                        onClick={() => setIsCustomizeOpen(true)}
+                        className="flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-zinc-300 text-zinc-700 hover:bg-zinc-100 transition dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    >
+                        <Settings2 size={16} />
+                        Customize
+                    </button>
+
+                    <button
+                        onClick={() => setIsDialogOpen(true)}
+                        className="flex items-center justify-center gap-2 px-5 py-2 text-sm rounded bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:opacity-90 transition"
+                    >
+                        <Plus size={16} />
+                        New Project
+                    </button>
+
+                </div>
+
+                <CreateProjectDialog
+                    isDialogOpen={isDialogOpen}
+                    setIsDialogOpen={setIsDialogOpen}
+                />
+
             </div>
 
-            <StatsGrid />
+            {/* Dashboard Customization Modal */}
+            <CustomizeDashboard
+                isOpen={isCustomizeOpen}
+                onClose={() => setIsCustomizeOpen(false)}
+                preferences={preferences}
+                onSave={handleSavePreferences}
+            />
 
+            {/* Statistics Widget */}
+            {visibleWidgets.some((w) => w.id === "stats") && (
+                <StatsGrid />
+            )}
+
+            {/* Main Dashboard Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-                <div className="lg:col-span-2 min-w-0 space-y-6 lg:space-y-8">
-                    <ProjectOverview />
-                    <RecentActivity />
-                </div>
-                <div className="min-w-0">
-                    <TasksSummary />
-                </div>
-            </div>
-             
-        </div>
-    )
-}
 
-export default Dashboard
+                {/* Main Column */}
+                <div className="lg:col-span-2 min-w-0 space-y-6 lg:space-y-8">
+
+                    {mainWidgets.map((widget) => (
+                        <div key={widget.id}>
+                            {widgetComponents[widget.id]}
+                        </div>
+                    ))}
+
+                </div>
+
+                {/* Sidebar */}
+                <div className="min-w-0 space-y-6">
+
+                    {sideWidgets.map((widget) => (
+                        <div key={widget.id}>
+                            {widgetComponents[widget.id]}
+                        </div>
+                    ))}
+
+                </div>
+
+            </div>
+
+        </div>
+    );
+};
+
+export default Dashboard;
