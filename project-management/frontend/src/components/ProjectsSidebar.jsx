@@ -3,6 +3,21 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronRightIcon, SettingsIcon, KanbanIcon, ChartColumnIcon, CalendarIcon, ArrowRightIcon } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
+const PROJECT_LIMIT = 5;
+
+const getProgress = (project) => {
+    if (typeof project.progress === 'number') return project.progress;
+    const tasks = project.tasks || [];
+    if (!tasks.length) return 0;
+    return Math.round((tasks.filter((task) => task.status === 'DONE').length / tasks.length) * 100);
+};
+
+const getProgressColor = (progress) => {
+    if (progress >= 100) return 'bg-emerald-500';
+    if (progress > 0) return 'bg-amber-500';
+    return 'bg-gray-400 dark:bg-zinc-500';
+};
+
 const ProjectSidebar = () => {
 
     const location = useLocation();
@@ -13,6 +28,15 @@ const ProjectSidebar = () => {
     const projects = useSelector(
         (state) => state?.workspace?.currentWorkspace?.projects || []
     );
+
+    // Favourites first, then the most recently updated
+    const isFavorite = (project) => Boolean(project.isFavorite || project.favorite);
+    const visibleProjects = [...projects]
+        .sort((a, b) =>
+            isFavorite(b) - isFavorite(a) ||
+            new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)
+        )
+        .slice(0, PROJECT_LIMIT);
 
     const getProjectSubItems = (projectId) => [
         { title: 'Tasks', icon: KanbanIcon, url: `/projectsDetail?id=${projectId}&tab=tasks` },
@@ -41,11 +65,14 @@ const ProjectSidebar = () => {
             </div>
 
             <div className="space-y-1 px-3">
-                {projects.map((project) => (
+                {visibleProjects.map((project) => (
                     <div key={project.id}>
                         <button onClick={() => toggleProject(project.id)} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-colors duration-200 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:text-gray-900 dark:hover:text-white" >
                             <ChevronRightIcon className={`size-3 text-gray-500 dark:text-zinc-400 transition-transform duration-200 ${expandedProjects.has(project.id) && 'rotate-90'}`} />
-                            <div className="size-2 rounded-full bg-blue-500" />
+                            <div
+                                title={`${getProgress(project)}% complete`}
+                                className={`size-2 shrink-0 rounded-full ${getProgressColor(getProgress(project))}`}
+                            />
                             <span className="truncate max-w-40 text-sm">{project.name}</span>
                         </button>
 
@@ -69,6 +96,12 @@ const ProjectSidebar = () => {
                         )}
                     </div>
                 ))}
+
+                {projects.length > PROJECT_LIMIT && (
+                    <Link to="/projects" className="block px-3 py-2 text-sm font-medium text-gray-700 dark:text-zinc-200 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">
+                        View all ({projects.length})
+                    </Link>
+                )}
             </div>
         </div>
     );

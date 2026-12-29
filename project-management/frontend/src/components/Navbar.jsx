@@ -1,16 +1,25 @@
 import { useState, useRef, useEffect } from 'react'
-import { SearchIcon, PanelLeft, LogOutIcon, CameraIcon } from 'lucide-react'
+import { SearchIcon, PanelLeft, LogOutIcon, UserIcon } from 'lucide-react'
 import ProfileDialog from './ProfileDialog'
 import { useDispatch, useSelector } from 'react-redux'
 import { toggleTheme } from '../features/themeSlice'
 import { MoonIcon, SunIcon } from 'lucide-react'
-import { assets } from '../assets/assets'
 import { useNavigate } from 'react-router-dom'
 import { api, setToken } from '../api'
 import { resetWorkspace } from '../features/workspaceSlice'
 import { clearNotifications } from '../features/notificationSlice'
 import NotificationBell from "./NotificationBell";
 
+
+// Profile photo, or the first letter of the name when there is no photo
+const Avatar = ({ user, className }) =>
+    user?.image ? (
+        <img src={user.image} alt="Your profile" className={`${className} shrink-0 rounded-full object-cover`} />
+    ) : (
+        <span className={`${className} shrink-0 rounded-full flex items-center justify-center bg-gray-200 dark:bg-zinc-700 text-sm font-semibold text-gray-800 dark:text-zinc-100`}>
+            {user?.name?.[0]?.toUpperCase() || "U"}
+        </span>
+    );
 
 const Navbar = ({ setIsSidebarOpen }) => {
 
@@ -91,29 +100,32 @@ const Navbar = ({ setIsSidebarOpen }) => {
                             title="Account"
                             className="flex rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
-                            <img src={user?.image || assets.profile_img_a} alt="Your profile" className="size-8 rounded-full object-cover" />
+                            <Avatar user={user} className="size-8" />
                         </button>
 
                         {menuOpen && (
-                            <div className="absolute right-0 mt-2 w-56 z-50 rounded-lg border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-lg overflow-hidden">
-                                <div className="px-4 py-3 border-b border-gray-200 dark:border-zinc-700">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{user?.name}</p>
-                                    {user?.email && (
-                                        <p className="text-xs text-gray-500 dark:text-zinc-400 truncate">{user.email}</p>
-                                    )}
+                            <div className="absolute right-0 mt-2 w-max min-w-64 max-w-[calc(100vw-1.5rem)] z-50 rounded-lg border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-xl shadow-black/10 dark:shadow-black/50 overflow-hidden">
+                                <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 dark:border-zinc-700">
+                                    <Avatar user={user} className="size-10" />
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{user?.name}</p>
+                                        {user?.email && (
+                                            <p className="text-sm text-gray-700 dark:text-zinc-300 truncate" title={user.email}>{user.email}</p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <button
                                     onClick={() => { setMenuOpen(false); setShowProfile(true); }}
                                     className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-700 transition"
                                 >
-                                    <CameraIcon size={16} />
-                                    Change profile photo
+                                    <UserIcon size={16} />
+                                    Account settings
                                 </button>
 
                                 <button
                                     onClick={() => { setMenuOpen(false); logout(); }}
-                                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-gray-50 dark:hover:bg-zinc-700 transition"
+                                    className="flex w-full items-center gap-2 border-t border-gray-200 dark:border-zinc-700 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-gray-50 dark:hover:bg-zinc-700 transition"
                                 >
                                     <LogOutIcon size={16} />
                                     Log out

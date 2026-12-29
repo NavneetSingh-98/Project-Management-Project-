@@ -22,6 +22,17 @@ const WorkspaceDialog = ({ mode, onClose }) => {
     const [preview, setPreview] = useState("");
     const [busy, setBusy] = useState(false);
 
+    // Last saved values, used to tell whether anything has changed
+    const [savedValues, setSavedValues] = useState({ name, description });
+    const [justSaved, setJustSaved] = useState(false);
+    const dirty = Boolean(file) || name !== savedValues.name || description !== savedValues.description;
+
+    // What is waiting for confirmation: { type: "member", userId, email } or { type: "workspace" }
+    const [confirming, setConfirming] = useState(null);
+    const [tab, setTab] = useState("general");
+    const [typedName, setTypedName] = useState("");
+    const nameMatches = typedName.trim() === currentWorkspace?.name?.trim();
+
 
     // For URL 
     useEffect(() => {
@@ -40,6 +51,8 @@ const WorkspaceDialog = ({ mode, onClose }) => {
             return setFile(null);
         }
         setFile(chosen);
+        setJustSaved(false);
+        e.target.value = ""; // lets the same file be picked again
     };
 
     const removeImage = async () => {
@@ -51,6 +64,8 @@ const WorkspaceDialog = ({ mode, onClose }) => {
     const submit = async (e) => {
         e.preventDefault();
         setBusy(true);
+        setJustSaved(false);
+        let imageFailed = false;
         let workspaceId = editing ? currentWorkspace.id : null;
         const ok = await runAction(dispatch, async () => {
             const body = { name, description };
@@ -60,6 +75,7 @@ const WorkspaceDialog = ({ mode, onClose }) => {
                 try {
                     await uploadImage(`/workspaces/${workspaceId}/image`, file);
                 } catch (error) {
+                    imageFailed = true;
                     // the workspace is already saved, so do not let a retry create it twice
                     toast.error(`Image not uploaded: ${error.message}`);
                 }
@@ -67,62 +83,144 @@ const WorkspaceDialog = ({ mode, onClose }) => {
         }, editing ? "Workspace saved" : "Workspace created");
         setBusy(false);
         if (!ok) return;
-        if (!editing) dispatch(setCurrentWorkspace(workspaceId));
-        onClose();
+        if (!editing) {
+            dispatch(setCurrentWorkspace(workspaceId));
+            onClose();
+            return;
+        }
+        // Settings stay open so the "Saved" message can be seen
+        setSavedValues({ name, description });
+        if (!imageFailed) {
+            setFile(null);
+            setJustSaved(true);
+        }
     };
 
     const member = (userId, method, body, message) => runAction(dispatch,
         () => api(`/workspaces/${currentWorkspace.id}/members/${userId}`, { method, body }), message);
 
-    const remove = async () => {
-        if (!window.confirm(`Delete "${currentWorkspace.name}" with all its projects and tasks? This cannot be undone.`)) return;
-        if (await runAction(dispatch, () => api(`/workspaces/${currentWorkspace.id}`, { method: "DELETE" }), "Workspace deleted")) {
+    const askToConfirm = (target) => {
+        setTypedName("");
+        setConfirming(target);
+    };
+
+    const confirmAction = async (e) => {
+        e.preventDefault();
+        if (!nameMatches || busy) return;
+        setBusy(true);
+        if (confirming.type === "member") {
+            if (await member(confirming.userId, "DELETE", undefined, "Member removed")) setConfirming(null);
+        } else if (await runAction(dispatch, () => api(`/workspaces/${currentWorkspace.id}`, { method: "DELETE" }), "Workspace deleted")) {
             onClose();
             navigate("/");
         }
+        setBusy(false);
     };
+
+    // A plain function, not a component, so the text box keeps focus while typing
+    const confirmBox = () => (
+        <form onSubmit={confirmAction} className="mt-2 space-y-2 rounded border border-red-600 p-3 text-sm">
+            <p>
+                {confirming.type === "member"
+                    ? <>Remove <span className="break-all font-medium">{confirming.email}</span> from this workspace?</>
+                    : "Delete this workspace with all its projects and tasks? This cannot be undone."}
+            </p>
+            <label className="block">
+                Type <span className="font-semibold break-all">{currentWorkspace.name}</span> to confirm
+                <input className={`${input} mt-1`} value={typedName} onChange={(e) => setTypedName(e.target.value)} autoFocus autoComplete="off" />
+            </label>
+            <div className="flex gap-2">
+                <button disabled={!nameMatches || busy} className="px-3 py-1.5 rounded bg-red-600 text-white disabled:opacity-50">
+                    {confirming.type === "member" ? "Remove member" : "Delete workspace"}
+                </button>
+                <button type="button" onClick={() => setConfirming(null)} className="px-3 py-1.5 rounded border border-zinc-300 dark:border-zinc-700">Cancel</button>
+            </div>
+        </form>
+    );
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 text-left">
             <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-200 p-6">
                 <button type="button" className="absolute top-3 right-3" onClick={onClose}><XIcon className="size-5" /></button>
                 <h2 className="text-xl font-medium mb-4">{editing ? "Workspace Settings" : "Create Workspace"}</h2>
-                <form onSubmit={submit} className="space-y-3">
-                    <input className={input} placeholder="Workspace name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
-                    {(!editing || isAdmin) && (
-                        <div className="flex items-center gap-3">
-                            {(preview || editing) && <img src={preview || currentWorkspace.image_url} alt="Workspace" className="size-14 rounded object-cover" />}
-                            <label className="text-sm">
-                                Workspace image (PNG, JPG, GIF or WEBP, up to 2 MB)
-                                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={pickFile} className="mt-2 block w-full text-sm text-zinc-500 dark:text-zinc-400 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 file:mr-3 file:px-4 file:py-2 file:rounded file:border-0 file:text-sm file:font-medium file:bg-blue-600 file:text-white file:cursor-pointer hover:file:bg-blue-700 disabled:file:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" />
-                            </label>
-                        </div>
-                    )}
-                    {editing && isAdmin && currentWorkspace.image_url.startsWith("/api/") && <button type="button" onClick={removeImage} className="text-sm text-red-600">Remove image</button>}
-                    <textarea className={input} placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
-                    {(!editing || isAdmin) && <button disabled={busy} className="px-4 py-2 rounded text-sm bg-blue-600 text-white disabled:opacity-50">{editing ? "Save" : "Create"}</button>}
-                </form>
-
                 {isAdmin && (
-                    <div className="mt-6 space-y-2">
-                        <h3 className="font-medium">Members</h3>
-                        {currentWorkspace.members.map((m) => (
-                            <div key={m.userId} className="flex items-center justify-between gap-2 text-sm">
-                                <span className="truncate">{m.user?.email}</span>
-                                {m.userId === currentWorkspace.ownerId ? <span>Owner</span> : (
-                                    <span className="flex gap-2">
-                                        <select className="rounded border dark:bg-zinc-900" value={m.role} onChange={(e) => member(m.userId, "PUT", { role: e.target.value }, "Role updated")}>
-                                            <option value="MEMBER">Member</option>
-                                            <option value="ADMIN">Admin</option>
-                                        </select>
-                                        <button type="button" className="text-red-600" onClick={() => window.confirm("Remove this member?") && member(m.userId, "DELETE", undefined, "Member removed")}>Remove</button>
-                                    </span>
-                                )}
-                            </div>
+                    <div className="flex mb-4 border-b border-zinc-200 dark:border-zinc-800">
+                        {[["general", "General"], ["members", `Members (${currentWorkspace.members.length})`]].map(([id, label]) => (
+                            <button
+                                key={id}
+                                type="button"
+                                aria-pressed={tab === id}
+                                onClick={() => { setTab(id); setConfirming(null); }}
+                                className={`flex-1 py-2 text-sm font-medium border-b-2 ${tab === id
+                                    ? "border-blue-600 text-blue-700 dark:text-blue-400"
+                                    : "border-transparent text-zinc-700 dark:text-zinc-300"}`}
+                            >
+                                {label}
+                            </button>
                         ))}
                     </div>
                 )}
-                {isAdmin && <button type="button" onClick={remove} className="mt-6 w-full px-4 py-2 rounded text-sm border border-red-600 text-red-600">Delete workspace</button>}
+                <form onSubmit={submit} className={`space-y-3 ${tab === "general" ? "" : "hidden"}`}>
+                    <label className="block text-sm font-medium">
+                        Workspace name
+                        <input className={`${input} mt-1 font-normal`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+                    </label>
+                    {(!editing || isAdmin) && (
+                        <div className="flex items-start gap-3">
+                            {(preview || editing) && <img src={preview || currentWorkspace.image_url} alt="Workspace" className="size-14 shrink-0 rounded object-cover" />}
+                            <div className="min-w-0 text-sm">
+                                <p className="mb-2">Workspace image (PNG, JPG, GIF or WEBP, up to 2 MB)</p>
+                                <label className="inline-block cursor-pointer">
+                                    <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={pickFile} className="sr-only peer" />
+                                    <span className="inline-block px-4 py-2 rounded font-medium bg-blue-600 text-white hover:bg-blue-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600">
+                                        Choose image
+                                    </span>
+                                </label>
+                                {file && <p className="mt-1 break-all text-zinc-700 dark:text-zinc-300">{file.name}</p>}
+                            </div>
+                        </div>
+                    )}
+                    {editing && isAdmin && currentWorkspace.image_url.startsWith("/api/") && <button type="button" onClick={removeImage} className="text-sm text-red-600">Remove image</button>}
+                    <label className="block text-sm font-medium">
+                        Description
+                        <textarea className={`${input} mt-1 font-normal`} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
+                    </label>
+                    {(!editing || isAdmin) && (
+                        <div className="flex items-center gap-3">
+                            <button disabled={busy || (editing && !dirty)} className="px-4 py-2 rounded text-sm bg-blue-600 text-white disabled:opacity-50 disabled:cursor-not-allowed">
+                                {busy && !confirming ? "Saving..." : editing ? "Save" : "Create"}
+                            </button>
+                            <span role="status" className="text-sm text-emerald-600 dark:text-emerald-400">{justSaved && !dirty ? "Saved" : ""}</span>
+                        </div>
+                    )}
+                </form>
+
+                {isAdmin && tab === "members" && (
+                    <div>
+                        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                            {currentWorkspace.members.map((m) => (
+                                <li key={m.userId} className="py-3 text-sm">
+                                    <p className="break-all">{m.user?.email}</p>
+                                    {m.userId === currentWorkspace.ownerId ? (
+                                        <p className="mt-1 text-zinc-700 dark:text-zinc-300">Owner</p>
+                                    ) : (
+                                        <div className="mt-2 flex flex-col items-start gap-2">
+                                            <select aria-label={`Role for ${m.user?.email}`} className="rounded border border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 px-2 py-1" value={m.role} onChange={(e) => member(m.userId, "PUT", { role: e.target.value }, "Role updated")}>
+                                                <option value="MEMBER">Member</option>
+                                                <option value="ADMIN">Admin</option>
+                                            </select>
+                                            <button type="button" className="text-red-600" onClick={() => askToConfirm({ type: "member", userId: m.userId, email: m.user?.email })}>Remove</button>
+                                        </div>
+                                    )}
+                                    {confirming?.type === "member" && confirming.userId === m.userId && confirmBox()}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+                {isAdmin && tab === "general" && (confirming?.type === "workspace"
+                    ? <div className="mt-4">{confirmBox()}</div>
+                    : <button type="button" onClick={() => askToConfirm({ type: "workspace" })} className="mt-6 w-full px-4 py-2 rounded text-sm border border-red-600 text-red-600">Delete workspace</button>)}
             </div>
         </div>
     );

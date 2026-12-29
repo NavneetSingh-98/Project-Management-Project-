@@ -3,6 +3,8 @@ import { CheckSquareIcon, ChevronDownIcon, ChevronRightIcon } from 'lucide-react
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+const statusLabels = { TODO: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done' };
+
 function MyTasksSidebar() {
 
     const user = useSelector((state) => state.workspace.user)
@@ -18,7 +20,7 @@ function MyTasksSidebar() {
             case 'DONE':
                 return 'bg-green-500';
             case 'IN_PROGRESS':
-                return 'bg-yellow-500';
+                return 'bg-amber-500';
             case 'TODO':
                 return 'bg-gray-500 dark:bg-zinc-500';
             default:
@@ -73,8 +75,8 @@ function MyTasksSidebar() {
                                             <p className="text-xs font-medium truncate">
                                                 {task.title}
                                             </p>
-                                            <p className="text-xs text-gray-500 dark:text-zinc-500 lowercase">
-                                                {task.status.replace('_', ' ')}
+                                            <p className="text-xs text-gray-600 dark:text-zinc-300">
+                                                {statusLabels[task.status] || task.status}
                                             </p>
                                         </div>
                                     </div>

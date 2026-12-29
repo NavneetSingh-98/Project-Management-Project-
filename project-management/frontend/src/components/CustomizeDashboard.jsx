@@ -1,5 +1,5 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
     X,
     Settings2,
@@ -10,12 +10,13 @@ import {
     Check,
 } from "lucide-react";
 
+// Keep this the same as the list in Dashboard.jsx
 const defaultWidgets = [
     { id: "stats", label: "Statistics Grid", visible: true },
+    { id: "tasks", label: "My Tasks", visible: true },
+    { id: "milestones", label: "Milestone Overview", visible: true },
     { id: "overview", label: "Project Overview", visible: true },
     { id: "activity", label: "Recent Activity", visible: true },
-    { id: "tasks", label: "Tasks Summary", visible: true },
-    // { id: "deadlines", label: "Upcoming Deadlines", visible: true },
 ];
 
 export default function CustomizeDashboard({
@@ -27,6 +28,11 @@ export default function CustomizeDashboard({
     const [widgets, setWidgets] = useState(
         preferences?.length ? preferences : defaultWidgets
     );
+
+    // Start from the saved preferences every time the popup opens
+    useEffect(() => {
+        if (isOpen) setWidgets(preferences?.length ? preferences : defaultWidgets);
+    }, [isOpen, preferences]);
 
     if (!isOpen) return null;
 
@@ -63,12 +69,12 @@ export default function CustomizeDashboard({
         onClose();
     };
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
+    return createPortal(
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
 
                 {/* Header */}
-                <div className="flex items-center justify-between border-b border-zinc-200 p-5 dark:border-zinc-800">
+                <div className="flex shrink-0 items-center justify-between border-b border-zinc-200 p-5 dark:border-zinc-800">
                     <div className="flex items-center gap-3">
                         <div className="rounded-xl bg-violet-100 p-2 dark:bg-violet-500/10">
                             <Settings2 className="size-5 text-violet-600 dark:text-violet-400" />
@@ -78,7 +84,7 @@ export default function CustomizeDashboard({
                             <h2 className="font-semibold text-zinc-900 dark:text-white">
                                 Customize Dashboard
                             </h2>
-                            <p className="text-xs text-zinc-500">
+                            <p className="text-sm text-zinc-700 dark:text-zinc-300">
                                 Personalize your workspace
                             </p>
                         </div>
@@ -93,12 +99,12 @@ export default function CustomizeDashboard({
                 </div>
 
                 {/* Widget List */}
-                <div className="space-y-3 p-5">
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
                     <div className="mb-4">
                         <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-200">
                             Dashboard Widgets
                         </h3>
-                        <p className="mt-1 text-xs text-zinc-500">
+                        <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
                             Select the sections you want to display.
                             Use arrows to change their order.
                         </p>
@@ -116,7 +122,7 @@ export default function CustomizeDashboard({
                                     <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                                         {widget.label}
                                     </p>
-                                    <p className="text-xs text-zinc-500">
+                                    <p className="text-sm text-zinc-700 dark:text-zinc-300">
                                         {widget.visible ? "Visible" : "Hidden"}
                                     </p>
                                 </div>
@@ -164,7 +170,7 @@ export default function CustomizeDashboard({
                 </div>
 
                 {/* Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 p-5 dark:border-zinc-800">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-200 p-5 dark:border-zinc-800">
                     <button
                         onClick={resetWidgets}
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
@@ -182,6 +188,7 @@ export default function CustomizeDashboard({
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

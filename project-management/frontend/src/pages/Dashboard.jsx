@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Plus, Settings2 } from "lucide-react";
 import { useSelector } from "react-redux";
@@ -6,18 +5,19 @@ import { useSelector } from "react-redux";
 import StatsGrid from "../components/StatsGrid";
 import ProjectOverview from "../components/ProjectOverview";
 import RecentActivity from "../components/RecentActivity";
-import TasksSummary from "../components/TasksSummary";
+import TasksCard from "../components/TasksCard";
 import CreateProjectDialog from "../components/CreateProjectDialog";
 import CustomizeDashboard from "../components/CustomizeDashboard";
 import MilestoneDashboard from "../components/MilestoneDashboard";
 import RecentlyViewedProjects from "../components/RecentlyViewedProjects";
 
+// This order is also the mobile order
 const defaultWidgets = [
     { id: "stats", label: "Statistics Grid", visible: true },
+    { id: "tasks", label: "My Tasks", visible: true },
+    { id: "milestones", label: "Milestone Overview", visible: true },
     { id: "overview", label: "Project Overview", visible: true },
     { id: "activity", label: "Recent Activity", visible: true },
-    { id: "tasks", label: "Tasks Summary", visible: true },
-    { id: "milestones", label: "Milestone Overview", visible: true },
 ];
 
 const Dashboard = () => {
@@ -36,7 +36,7 @@ const Dashboard = () => {
     useEffect(() => {
         try {
             const saved = localStorage.getItem(
-                `dashboardPreferences_${user?.id}`
+                `dashboardPreferences_v2_${user?.id || user?._id}`
             );
 
             if (saved) {
@@ -71,7 +71,7 @@ const Dashboard = () => {
             );
             setPreferences(defaultWidgets);
         }
-    }, [user?.id]);
+    }, [user?.id, user?._id]);
 
     // Save preferences
     const handleSavePreferences = (updatedWidgets) => {
@@ -79,7 +79,7 @@ const Dashboard = () => {
 
         try {
             localStorage.setItem(
-                `dashboardPreferences_${user?.id}`,
+                `dashboardPreferences_v2_${user?.id || user?._id}`,
                 JSON.stringify(updatedWidgets)
             );
         } catch (error) {
@@ -95,7 +95,7 @@ const Dashboard = () => {
         stats: <StatsGrid />,
         overview: <ProjectOverview />,
         activity: <RecentActivity />,
-        tasks: <TasksSummary />,
+        tasks: <TasksCard currentUserId={user?.id || user?._id} />,
         milestones: (
             <MilestoneDashboard
                 projects={projects}
@@ -130,7 +130,7 @@ const Dashboard = () => {
                         Welcome back, {user?.name || "User"}
                     </h1>
 
-                    <p className="text-gray-500 dark:text-zinc-400 text-sm">
+                    <p className="text-gray-600 dark:text-zinc-300 text-base">
                         Here's what's happening with your projects today
                     </p>
                 </div>
@@ -176,30 +176,27 @@ const Dashboard = () => {
                 <StatsGrid />
             )}
 
-            {/* Main Dashboard Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+            {/* Main Dashboard Layout: DOM order is tasks, main widgets, recently viewed */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[auto_1fr] gap-6 lg:gap-8 items-start">
+
+                {/* Tasks: first on mobile, top right on desktop */}
+                {sideWidgets.length > 0 && (
+                    <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+                        {widgetComponents.tasks}
+                    </div>
+                )}
 
                 {/* Main Column */}
-                <div className="lg:col-span-2 min-w-0 space-y-6 lg:space-y-8">
-
+                <div className="min-w-0 space-y-6 lg:space-y-8 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
                     {mainWidgets.map((widget) => (
                         <div key={widget.id}>
                             {widgetComponents[widget.id]}
                         </div>
                     ))}
-
                 </div>
 
-                {/* Sidebar */}
-                <div className="min-w-0 space-y-6">
-
-                    {sideWidgets.map((widget) => (
-                        <div key={widget.id}>
-                            {widgetComponents[widget.id]}
-                        </div>
-                    ))}
+                <div className="min-w-0 lg:col-start-3 lg:row-start-2">
                     <RecentlyViewedProjects />
-
                 </div>
 
             </div>
