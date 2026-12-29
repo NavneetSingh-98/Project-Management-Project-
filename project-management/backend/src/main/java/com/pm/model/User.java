@@ -1,4 +1,3 @@
-
 package com.pm.model;
 
 import java.time.Instant;
@@ -28,6 +27,11 @@ public class User {
      * Project IDs personally marked as favorites by this user.
      */
     public List<String> favoriteProjectIds = new ArrayList<>();
+
+    /**
+     * Task IDs pinned by this user.
+     */
+    public List<String> pinnedTaskIds = new ArrayList<>();
 
     /**
      * Raised on logout and password reset,

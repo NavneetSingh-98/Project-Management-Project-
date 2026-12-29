@@ -3,8 +3,9 @@ import { useDispatch } from "react-redux";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate} from "react-router-dom";
 import { api, runAction } from "../api";
+import { usePinnedTasks } from "./usePinnedTasks";
 
-import { Bug, CalendarIcon, GitCommit, Loader2, MessageSquare, Square, Trash, Undo2, XIcon, Zap } from "lucide-react";
+import { Bug, CalendarIcon, GitCommit, Loader2, MessageSquare, Pin, Square, Trash, Undo2, XIcon, Zap } from "lucide-react";
 
 const typeIcons = {
     BUG: { icon: Bug, color: "text-red-600 dark:text-red-400" },
@@ -26,6 +27,7 @@ const ProjectTasks = ({ tasks }) => {
     // const [searchParams] = useSearchParams();
     // const projectId = searchParams.get("id");
     const [selectedTasks, setSelectedTasks] = useState([]);
+    const { isPinned, togglePin } = usePinnedTasks();
 
     const [filters, setFilters] = useState({
         status: "",
@@ -50,6 +52,22 @@ const ProjectTasks = ({ tasks }) => {
             );
         });
     }, [filters, tasks]);
+
+    // Pinned tasks first; the others keep their order
+    const orderedTasks = [...filteredTasks].sort((a, b) => isPinned(b.id) - isPinned(a.id));
+
+    const pinButton = (task) => (
+        <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); togglePin(task.id); }}
+            aria-pressed={isPinned(task.id)}
+            aria-label={`${isPinned(task.id) ? "Unpin" : "Pin"} ${task.title}`}
+            title={isPinned(task.id) ? "Unpin" : "Pin"}
+            className="shrink-0 rounded p-1 hover:bg-zinc-200 dark:hover:bg-zinc-600"
+        >
+            <Pin className={`size-4 ${isPinned(task.id) ? "fill-blue-500 text-blue-600 dark:text-blue-400" : "text-zinc-500 dark:text-zinc-400"}`} />
+        </button>
+    );
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
@@ -183,7 +201,7 @@ const ProjectTasks = ({ tasks }) => {
                             </thead>
                             <tbody>
                                 {filteredTasks.length > 0 ? (
-                                    filteredTasks.map((task) => {
+                                    orderedTasks.map((task) => {
                                         const { icon: Icon, color } = typeIcons[task.type] || {};
                                         const { background, prioritycolor } = priorityTexts[task.priority] || {};
 
@@ -192,7 +210,12 @@ const ProjectTasks = ({ tasks }) => {
                                                 <td onClick={e => e.stopPropagation()} className="pl-2 pr-1">
                                                     <input type="checkbox" className="size-3 accent-zinc-600 dark:accent-zinc-500" onChange={() => selectedTasks.includes(task.id) ? setSelectedTasks(selectedTasks.filter((i) => i !== task.id)) : setSelectedTasks((prev) => [...prev, task.id])} checked={selectedTasks.includes(task.id)} />
                                                 </td>
-                                                <td className="px-4 pl-0 py-2">{task.title}</td>
+                                                <td className="px-4 pl-0 py-2">
+                                                    <div className="flex items-center gap-2">
+                                                        {pinButton(task)}
+                                                        {task.title}
+                                                    </div>
+                                                </td>
                                                 <td className="px-4 py-2">
                                                     <div className="flex items-center gap-2">
                                                         {Icon && <Icon className={`size-4 ${color}`} />}
@@ -240,7 +263,7 @@ const ProjectTasks = ({ tasks }) => {
                     {/* Mobile/Card View */}
                     <div className="lg:hidden flex flex-col gap-4">
                         {filteredTasks.length > 0 ? (
-                            filteredTasks.map((task) => {
+                            orderedTasks.map((task) => {
                                 const { icon: Icon, color } = typeIcons[task.type] || {};
                                 const { background, prioritycolor } = priorityTexts[task.priority] || {};
 
@@ -248,7 +271,10 @@ const ProjectTasks = ({ tasks }) => {
                                     <div key={task.id} className=" dark:bg-gradient-to-br dark:from-zinc-800/70 dark:to-zinc-900/50 border border-zinc-300 dark:border-zinc-800 rounded-lg p-4 flex flex-col gap-2">
                                         <div className="flex items-center justify-between">
                                             <h3 className="text-zinc-900 dark:text-zinc-200 text-sm font-semibold">{task.title}</h3>
-                                            <input type="checkbox" className="size-4 accent-zinc-600 dark:accent-zinc-500" onChange={() => selectedTasks.includes(task.id) ? setSelectedTasks(selectedTasks.filter((i) => i !== task.id)) : setSelectedTasks((prev) => [...prev, task.id])} checked={selectedTasks.includes(task.id)} />
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                {pinButton(task)}
+                                                <input type="checkbox" className="size-4 accent-zinc-600 dark:accent-zinc-500" onChange={() => selectedTasks.includes(task.id) ? setSelectedTasks(selectedTasks.filter((i) => i !== task.id)) : setSelectedTasks((prev) => [...prev, task.id])} checked={selectedTasks.includes(task.id)} />
+                                            </div>
                                         </div>
 
                                         <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
@@ -296,4 +322,3 @@ const ProjectTasks = ({ tasks }) => {
 };
 
 export default ProjectTasks;
-

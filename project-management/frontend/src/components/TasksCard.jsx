@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
+import { Pin } from "lucide-react";
+import { usePinnedTasks } from "./usePinnedTasks";
 import { getDueDate, getDueLabel, isOverdue } from "./dueLabel";
 
 const statusColors = {
@@ -14,6 +16,7 @@ const TasksCard = ({ currentUserId }) => {
     const { currentWorkspace } = useSelector((state) => state.workspace);
     const [activeTab, setActiveTab] = useState("mine");
     const [showAll, setShowAll] = useState(false);
+    const { isPinned, togglePin } = usePinnedTasks();
 
     const allTasks = currentWorkspace?.projects?.flatMap((project) => project.tasks || []) || [];
 
@@ -29,9 +32,9 @@ const TasksCard = ({ currentUserId }) => {
     ];
 
     const current = tabs.find((tab) => tab.id === activeTab);
-    // Earliest due date first; tasks without a date go last
+    // Pinned first, then earliest due date; tasks without a date go last
     const time = (task) => (getDueDate(task) ? new Date(getDueDate(task)).getTime() : Number.MAX_SAFE_INTEGER);
-    const sorted = [...current.tasks].sort((a, b) => time(a) - time(b));
+    const sorted = [...current.tasks].sort((a, b) => isPinned(b.id) - isPinned(a.id) || time(a) - time(b));
     const visible = showAll ? sorted : sorted.slice(0, ITEM_LIMIT);
 
     return (
@@ -64,7 +67,17 @@ const TasksCard = ({ currentUserId }) => {
                         return (
                             <li key={task.id} className="p-4">
                                 <div className="flex items-start justify-between gap-2">
-                                    <p className="truncate text-zinc-800 dark:text-zinc-200">{task.title}</p>
+                                    <p className="min-w-0 flex-1 truncate text-zinc-800 dark:text-zinc-200">{task.title}</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => togglePin(task.id)}
+                                        aria-pressed={isPinned(task.id)}
+                                        aria-label={`${isPinned(task.id) ? "Unpin" : "Pin"} ${task.title}`}
+                                        title={isPinned(task.id) ? "Unpin" : "Pin"}
+                                        className="shrink-0 rounded p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                    >
+                                        <Pin className={`size-4 ${isPinned(task.id) ? "fill-blue-500 text-blue-600 dark:text-blue-400" : "text-zinc-600 dark:text-zinc-300"}`} />
+                                    </button>
                                     <span className={`shrink-0 px-2 py-1 rounded text-xs ${statusColors[task.status] || statusColors.TODO}`}>
                                         {task.status.replace("_", " ")}
                                     </span>
