@@ -1,5 +1,6 @@
+
 import { format } from "date-fns";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate} from "react-router-dom";
 import { api, runAction } from "../api";
@@ -87,6 +88,26 @@ const ProjectTasks = ({ tasks }) => {
         const timer = setTimeout(() => setUndo(null), 8000);
         return () => clearTimeout(timer);
     }, [undo]);
+
+    const projects = useSelector((state) => state.workspace.currentWorkspace?.projects || []);
+
+    const handleAssign = async (taskId, assigneeId) => {
+        await runAction(dispatch, () => api(`/tasks/${taskId}`, { method: "PATCH", body: { assigneeId } }), "Assignee updated");
+    };
+
+    const assigneeSelect = (task) => (
+        <select
+            aria-label={`Assignee for ${task.title}`}
+            value={task.assignee?.id || ""}
+            onChange={(e) => handleAssign(task.id, e.target.value)}
+            className="min-w-0 max-w-44 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-1 text-sm text-zinc-900 dark:text-zinc-200 cursor-pointer"
+        >
+            <option value="">Unassigned</option>
+            {(projects.find((p) => p.id === task.projectId)?.members || []).map(({ user }) => (
+                <option key={user.id} value={user.id}>{user.name || user.email}</option>
+            ))}
+        </select>
+    );
 
     const handleDelete = async () => {
         if (busy) return;
@@ -234,10 +255,10 @@ const ProjectTasks = ({ tasks }) => {
                                                         <option value="DONE">Done</option>
                                                     </select>
                                                 </td>
-                                                <td className="px-4 py-2">
+                                                <td onClick={e => e.stopPropagation()} className="px-4 py-2">
                                                     <div className="flex items-center gap-2">
-                                                        <img src={task.assignee?.image} className="size-5 rounded-full" alt="avatar" />
-                                                        {task.assignee?.name || "-"}
+                                                        {task.assignee?.image && <img src={task.assignee.image} className="size-5 rounded-full" alt="" />}
+                                                        {assigneeSelect(task)}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-2">
@@ -298,8 +319,8 @@ const ProjectTasks = ({ tasks }) => {
                                         </div>
 
                                         <div className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                                            <img src={task.assignee?.image} className="size-5 rounded-full" alt="avatar" />
-                                            {task.assignee?.name || "-"}
+                                            {task.assignee?.image && <img src={task.assignee.image} className="size-5 rounded-full" alt="" />}
+                                            {assigneeSelect(task)}
                                         </div>
 
                                         <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">

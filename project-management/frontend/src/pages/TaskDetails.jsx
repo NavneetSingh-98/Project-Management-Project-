@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import AiDiscussionSummary from "../components/AiDiscussionSummary";
@@ -15,7 +15,7 @@ import {
     UserRound,
     FolderKanban,
 } from "lucide-react";
-import { api, normalizeComment } from "../api";
+import { api, normalizeComment, runAction } from "../api";
 import TaskAttachments from "../components/TaskAttachments";
 import TaskCommits from "../components/TaskCommits";
 
@@ -49,6 +49,8 @@ const TaskDetails = () => {
     const [newComment, setNewComment] = useState("");
     const [posting, setPosting] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [assigning, setAssigning] = useState(false);
+    const dispatch = useDispatch();
 
     const project = currentWorkspace?.projects?.find((p) => p.id === projectId);
     const task = project?.tasks?.find((t) => t.id === taskId);
@@ -61,6 +63,13 @@ const TaskDetails = () => {
 
     // You can't mention yourself
     const mentionable = members.filter((m) => m.id !== user?.id);
+
+    // An empty value means "unassign"
+    const handleAssign = async (assigneeId) => {
+        setAssigning(true);
+        await runAction(dispatch, () => api(`/tasks/${taskId}`, { method: "PATCH", body: { assigneeId } }), "Assignee updated");
+        setAssigning(false);
+    };
 
     const fetchComments = async () => {
         try {
@@ -264,11 +273,20 @@ const TaskDetails = () => {
                                         <UserRound className="size-4 text-zinc-500" />
                                     )}
                                 </div>
-                                <div className="min-w-0">
-                                    <p className="text-[10px] text-gray-500 dark:text-zinc-500">Assigned To</p>
-                                    <p className="text-xs font-medium text-gray-800 dark:text-zinc-200 [overflow-wrap:anywhere]">
-                                        {task.assignee?.name || "Unassigned"}
-                                    </p>
+                                <div className="min-w-0 flex-1">
+                                    <label htmlFor="assignee" className="block text-xs text-gray-600 dark:text-zinc-300">Assigned To</label>
+                                    <select
+                                        id="assignee"
+                                        value={task.assignee?.id || ""}
+                                        onChange={(e) => handleAssign(e.target.value)}
+                                        disabled={assigning}
+                                        className="mt-1 w-full min-w-0 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                                    >
+                                        <option value="">Unassigned</option>
+                                        {members.map((m) => (
+                                            <option key={m.id} value={m.id}>{m.name}</option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
 
