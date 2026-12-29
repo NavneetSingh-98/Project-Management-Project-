@@ -52,8 +52,6 @@ const ImStuckButton = ({ tasks = [] }) => {
 
     const aiSuggestion = results?.aiSuggestion || "";
 
-    // OPEN / CLOSE DIALOG
-
     const openDialog = () => {
         if (!selectedTask) {
             setError("Please select a task first.");
@@ -80,8 +78,6 @@ const ImStuckButton = ({ tasks = [] }) => {
         setResolved(false);
         setShowDialog(false);
     };
-
-    // FIND SOLUTION
 
     const handleFindSolution = async () => {
         if (!selectedTask) {
@@ -143,8 +139,6 @@ const ImStuckButton = ({ tasks = [] }) => {
         }
     };
 
-    // REQUEST TEAMMATE SUPPORT
-
     const handleRequestSupport = async () => {
         if (!helpRequestId || !recommendedTeammate) return;
 
@@ -173,8 +167,6 @@ const ImStuckButton = ({ tasks = [] }) => {
             setSupportLoading(false);
         }
     };
-
-    // RESOLVE REQUEST
 
     const handleResolve = async () => {
         if (!helpRequestId) return;
@@ -213,25 +205,29 @@ const ImStuckButton = ({ tasks = [] }) => {
         <>
             {/* TASK SELECTOR + I'M STUCK BUTTON */}
 
-            <div className="relative flex flex-wrap items-center gap-1.5">
+            <div className="relative flex w-full flex-nowrap items-center gap-2">
 
-                <div className="relative">
+                {/* SELECT TASK */}
+
+                <div className="relative min-w-0 flex-1">
                     <button
                         type="button"
                         onClick={() => setDropdownOpen(!dropdownOpen)}
-                        className="flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+                        className="box-border inline-flex h-[38px] w-full items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-900 outline-none transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                     >
-                        <Search size={14} />
+                        <span className="flex min-w-0 items-center gap-2">
+                            <Search size={15} className="shrink-0" />
 
-                        <span className="max-w-32 truncate">
-                            {selectedTask?.title || "Select Task"}
+                            <span className="truncate">
+                                {selectedTask?.title || "Select Task"}
+                            </span>
                         </span>
 
-                        <ChevronDown size={13} />
+                        <ChevronDown size={14} className="shrink-0" />
                     </button>
 
                     {dropdownOpen && (
-                        <div className="absolute left-0 top-full z-50 mt-2 max-h-60 w-64 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                        <div className="absolute left-0 top-full z-50 mt-2 max-h-60 w-64 max-w-[85vw] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-900">
 
                             {availableTasks.length === 0 ? (
                                 <p className="p-3 text-sm text-gray-500">
@@ -263,14 +259,16 @@ const ImStuckButton = ({ tasks = [] }) => {
                     )}
                 </div>
 
+                {/* I'M STUCK BUTTON */}
+
                 <button
                     type="button"
                     onClick={openDialog}
                     disabled={!selectedTask}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
+                    className="box-border inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-medium text-red-600 outline-none transition hover:border-red-300 hover:bg-red-100 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300 dark:hover:border-red-800 dark:hover:bg-red-950/50"
                 >
-                    <Sparkles size={14} />
-                    I'm Stuck
+                    <AlertCircle size={15} />
+                    <span>I'm Stuck</span>
                 </button>
             </div>
 
@@ -418,14 +416,9 @@ const ImStuckButton = ({ tasks = [] }) => {
 
                             {searchCompleted && (
                                 <>
-                                    {/* PROBLEM */}
-
                                     <div>
                                         <div className="mb-2 flex items-center gap-2">
-                                            <AlertCircle
-                                                size={15}
-                                                className="text-red-500"
-                                            />
+                                            <AlertCircle size={15} className="text-red-500" />
 
                                             <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                                 Your problem
@@ -441,10 +434,7 @@ const ImStuckButton = ({ tasks = [] }) => {
 
                                     <div>
                                         <div className="mb-2.5 flex items-center gap-2">
-                                            <BookOpen
-                                                size={16}
-                                                className="text-blue-500"
-                                            />
+                                            <BookOpen size={16} className="text-blue-500" />
 
                                             <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                                 Similar solutions
@@ -468,9 +458,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                                             </p>
 
                                                             <span className="shrink-0 rounded-full bg-green-100 px-2 py-1 text-[10px] font-medium text-green-700 dark:bg-green-950 dark:text-green-300">
-                                                                {Math.round(
-                                                                    (item.similarity || 0) * 100
-                                                                )}% match
+                                                                {Math.round((item.similarity || 0) * 100)}% match
                                                             </span>
                                                         </div>
 
@@ -489,10 +477,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                             </div>
                                         ) : (
                                             <div className="rounded-lg border border-dashed border-gray-300 p-4 text-center dark:border-gray-700">
-                                                <Search
-                                                    size={22}
-                                                    className="mx-auto mb-2 text-gray-400"
-                                                />
+                                                <Search size={22} className="mx-auto mb-2 text-gray-400" />
 
                                                 <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     No similar solutions found
@@ -510,10 +495,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                     {recommendedTeammate && (
                                         <div>
                                             <div className="mb-2.5 flex items-center gap-2">
-                                                <Users
-                                                    size={16}
-                                                    className="text-indigo-500"
-                                                />
+                                                <Users size={16} className="text-indigo-500" />
 
                                                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                                     Recommended teammate
@@ -521,7 +503,6 @@ const ImStuckButton = ({ tasks = [] }) => {
                                             </div>
 
                                             <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900 dark:bg-indigo-950/30">
-
                                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                                     <div>
                                                         <p className="text-sm font-semibold text-gray-900 dark:text-white">
@@ -554,9 +535,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                                             <MessageCircle size={13} />
                                                         )}
 
-                                                        {supportSent
-                                                            ? "Request Saved"
-                                                            : "Request Help"}
+                                                        {supportSent ? "Request Saved" : "Request Help"}
                                                     </button>
                                                 </div>
                                             </div>
@@ -567,10 +546,7 @@ const ImStuckButton = ({ tasks = [] }) => {
 
                                     <div>
                                         <div className="mb-2.5 flex items-center gap-2">
-                                            <Lightbulb
-                                                size={16}
-                                                className="text-amber-500"
-                                            />
+                                            <Lightbulb size={16} className="text-amber-500" />
 
                                             <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                                 AI suggested solution
@@ -595,10 +571,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                     {!resolved ? (
                                         <div>
                                             <div className="mb-2 flex items-center gap-2">
-                                                <ThumbsUp
-                                                    size={16}
-                                                    className="text-green-600"
-                                                />
+                                                <ThumbsUp size={16} className="text-green-600" />
 
                                                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                                     Did you solve the problem?
