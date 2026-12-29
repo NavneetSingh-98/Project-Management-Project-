@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -11,8 +10,7 @@ import {
 import { format } from "date-fns";
 import { useSelector } from "react-redux";
 import CreateProjectDialog from "./CreateProjectDialog";
-
-const FAVORITES_KEY = "favoriteProjects";
+import { useFavorites } from "./useFavorites";
 
 const ProjectOverview = () => {
     const statusColors = {
@@ -33,38 +31,14 @@ const ProjectOverview = () => {
         (state) => state?.workspace?.currentWorkspace || null
     );
 
-    const user = useSelector((state) => state?.workspace?.user);
-
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [projects, setProjects] = useState([]);
-    const [favorites, setFavorites] = useState([]);
+    const { favorites, toggleFavorite: toggle } = useFavorites();
     const [showFavorites, setShowFavorites] = useState(false);
-
-    const storageKey = `${FAVORITES_KEY}_${user?.id || user?._id || "guest"}`;
 
     useEffect(() => {
         setProjects(currentWorkspace?.projects || []);
     }, [currentWorkspace]);
-
-    // Load favorites
-    useEffect(() => {
-        try {
-            const saved = localStorage.getItem(storageKey);
-            setFavorites(saved ? JSON.parse(saved) : []);
-        } catch (error) {
-            console.error("Unable to load favorite projects:", error);
-            setFavorites([]);
-        }
-    }, [storageKey]);
-
-    // Save favorites
-    useEffect(() => {
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(favorites));
-        } catch (error) {
-            console.error("Unable to save favorite projects:", error);
-        }
-    }, [favorites, storageKey]);
 
     const isFavorite = (projectId) =>
         favorites.includes(String(projectId));
@@ -73,13 +47,7 @@ const ProjectOverview = () => {
         e.preventDefault();
         e.stopPropagation();
 
-        const id = String(projectId);
-
-        setFavorites((previous) =>
-            previous.includes(id)
-                ? previous.filter((item) => item !== id)
-                : [...previous, id]
-        );
+        toggle(projectId);
     };
 
     const favoriteProjects = projects.filter((project) =>
