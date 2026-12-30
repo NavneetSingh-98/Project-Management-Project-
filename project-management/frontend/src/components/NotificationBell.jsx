@@ -6,6 +6,9 @@ import { fetchNotifications, markAsRead, markAllAsRead, deleteNotification, dele
 
 export default function NotificationBell() {
     const [open, setOpen] = useState(false);
+    const [deletingIds, setDeletingIds] = useState([]);
+    const [clearing, setClearing] = useState(false);
+    const [toast, setToast] = useState(null); // { text, error }
     const boxRef = useRef(null);
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -27,6 +30,37 @@ export default function NotificationBell() {
         document.addEventListener("mousedown", close);
         return () => document.removeEventListener("mousedown", close);
     }, []);
+
+    // hide the message after 2 seconds
+    useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(null), 2000);
+        return () => clearTimeout(timer);
+    }, [toast]);
+
+    const handleDelete = async (id) => {
+        setDeletingIds((ids) => [...ids, id]);
+        try {
+            await dispatch(deleteNotification(id)).unwrap();
+            setToast({ text: "Notification deleted" });
+        } catch {
+            setToast({ text: "Could not delete notification", error: true });
+        } finally {
+            setDeletingIds((ids) => ids.filter((x) => x !== id));
+        }
+    };
+
+    const handleClearAll = async () => {
+        setClearing(true);
+        try {
+            await dispatch(deleteAllNotifications()).unwrap();
+            setToast({ text: "All notifications cleared" });
+        } catch {
+            setToast({ text: "Could not clear notifications", error: true });
+        } finally {
+            setClearing(false);
+        }
+    };
 
     const handleClick = (n) => {
         if (!n.read) dispatch(markAsRead(n.id));
@@ -61,19 +95,39 @@ export default function NotificationBell() {
                         )}
                     </div>
 
+                    {toast && (
+                        <p
+                            role="status"
+                            className={`px-4 py-2 text-xs font-medium ${
+                                toast.error
+                                    ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                                    : "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300"
+                            }`}
+                        >
+                            {toast.text}
+                        </p>
+                    )}
+
                     <div className="max-h-96 overflow-y-auto">
                         {items.length > 0 && (
-                            <button type="button" onClick={() => dispatch(deleteAllNotifications())} className="block ml-auto px-4 py-2 text-xs text-red-500 hover:underline">
-                                Clear all
+                            <button type="button" onClick={handleClearAll} disabled={clearing} className="block ml-auto px-4 py-2 text-xs text-red-500 hover:underline disabled:opacity-50">
+                                {clearing ? "Clearing..." : "Clear all"}
                             </button>
                         )}
                         {items.length === 0 ? (
                             <p className="px-4 py-8 text-center text-sm text-gray-500">No notifications yet</p>
                         ) : (
-                            items.map((n) => (
+                            items.map((n) => {
+                                const deleting = clearing || deletingIds.includes(n.id);
+
+                                return (
                                 <div
                                     key={n.id}
-                                    className={`flex items-start border-b border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 ${n.read ? "" : "bg-blue-50 dark:bg-blue-950/30"}`}
+                                    className={`flex items-start border-b border-gray-100 dark:border-zinc-800 transition-all duration-300 ${
+                                        deleting
+                                            ? "opacity-50 bg-red-50 dark:bg-red-950/30"
+                                            : `hover:bg-gray-50 dark:hover:bg-zinc-800 ${n.read ? "" : "bg-blue-50 dark:bg-blue-950/30"}`
+                                    }`}
                                 >
                                     <button type="button" onClick={() => handleClick(n)} className="flex-1 min-w-0 text-left px-4 py-3">
                                         <p className="text-sm font-medium text-gray-900 dark:text-white">{n.title}</p>
@@ -82,15 +136,21 @@ export default function NotificationBell() {
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => dispatch(deleteNotification(n.id))}
+                                        onClick={() => handleDelete(n.id)}
+                                        disabled={deleting}
                                         aria-label="Delete notification"
                                         title="Delete"
                                         className="p-3 text-gray-400 hover:text-red-500"
                                     >
-                                        <Trash2 className="size-4" />
+                                        {deleting ? (
+                                            <span className="text-xs text-red-500">Deleting...</span>
+                                        ) : (
+                                            <Trash2 className="size-4" />
+                                        )}
                                     </button>
                                 </div>
-                            ))
+                                );
+                            })
                         )}
                     </div>
                 </div>

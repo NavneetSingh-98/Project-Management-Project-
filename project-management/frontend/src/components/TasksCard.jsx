@@ -1,10 +1,8 @@
-
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Pin } from "lucide-react";
 import { usePinnedTasks } from "./usePinnedTasks";
 import { getDueDate, getDueLabel, isOverdue } from "./dueLabel";
-import ImStuckButton from "../components/ImStuckButton";
 
 const statusColors = {
     TODO: "bg-zinc-200 text-zinc-800 dark:bg-zinc-600 dark:text-zinc-100",
@@ -158,13 +156,6 @@ const TasksCard = ({ currentUserId }) => {
                                         {due.text}
                                     </p>
                                 )}
-
-                                {/* I'm Stuck Button */}
-                                <div className="mt-3 flex justify-end">
-                                    {task.status !== "DONE" && (
-                                        <ImStuckButton task={task} />
-                                    )}
-                                </div>
 
                             </li>
                         );

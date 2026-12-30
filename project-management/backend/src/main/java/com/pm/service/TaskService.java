@@ -54,6 +54,9 @@ public class TaskService {
         Task task = new Task();
         task.projectId = projectId;
         apply(task, project, changes);
+        if (task.assigneeId != null) {
+            task.assignedById = me.id;
+        }
         tasks.save(task);
         notifyAssignee(task, project, me);
         return task.id;
@@ -70,8 +73,12 @@ public class TaskService {
         }
         String previous = task.assigneeId;
         apply(task, project, changes);
+        boolean reassigned = !Objects.equals(previous, task.assigneeId);
+        if (reassigned) {
+            task.assignedById = task.assigneeId == null ? null : me.id;
+        }
         tasks.save(task);
-        if (!Objects.equals(previous, task.assigneeId)) {
+        if (reassigned) {
             notifyAssignee(task, project, me);
         }
     }

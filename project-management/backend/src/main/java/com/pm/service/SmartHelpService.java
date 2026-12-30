@@ -1,4 +1,3 @@
-
 package com.pm.service;
 
 import java.time.Instant;
@@ -22,6 +21,7 @@ import com.pm.model.SolutionKnowledge;
 import com.pm.model.Task;
 import com.pm.model.TaskStatus;
 import com.pm.model.User;
+import com.pm.notification.NotificationService;
 import com.pm.repo.HelpRequestRepository;
 import com.pm.repo.SolutionKnowledgeRepository;
 import com.pm.repo.UserRepository;
@@ -38,6 +38,7 @@ public class SmartHelpService {
     private final AccessService access;
     private final AIHelpService aiHelp;
     private final MongoTemplate mongoTemplate;
+    private final NotificationService notifications;
 
     public SmartHelpService(
             HelpRequestRepository helpRequests,
@@ -45,7 +46,8 @@ public class SmartHelpService {
             UserRepository users,
             AccessService access,
             AIHelpService aiHelp,
-            MongoTemplate mongoTemplate
+            MongoTemplate mongoTemplate,
+            NotificationService notifications
     ) {
         this.helpRequests = helpRequests;
         this.solutions = solutions;
@@ -53,6 +55,7 @@ public class SmartHelpService {
         this.access = access;
         this.aiHelp = aiHelp;
         this.mongoTemplate = mongoTemplate;
+        this.notifications = notifications;
     }
 
     // ------------------------------------------------
@@ -119,7 +122,45 @@ public class SmartHelpService {
         request.createdAt = Instant.now();
         request.updatedAt = Instant.now();
 
-        return helpRequests.save(request);
+        HelpRequest saved = helpRequests.save(request);
+
+        notifyAssigner(task, project, me, saved.problem);
+
+        return saved;
+    }
+
+    // Tell whoever assigned the task (or the team lead) that someone is stuck
+    private void notifyAssigner(Task task, Project project, User me, String problem) {
+        String recipientId = task.assignedById;
+
+        // Old tasks and self-assigned tasks go to the team lead
+        if (recipientId == null || recipientId.isBlank()
+                || recipientId.equals(me.id)) {
+            recipientId = project.teamLead;
+        }
+
+        if (recipientId == null || recipientId.isBlank()
+                || recipientId.equals(me.id)) {
+            return;
+        }
+
+        String shortProblem = problem.length() > 150
+                ? problem.substring(0, 150) + "..."
+                : problem;
+
+        try {
+            notifications.send(
+                    recipientId,
+                    "TASK_STUCK",
+                    me.name + " is stuck",
+                    "Task \"" + task.title + "\": " + shortProblem,
+                    "/taskDetails?projectId=" + task.projectId + "&taskId=" + task.id
+            );
+        } catch (Exception e) {
+            // a failed notification must not fail the help request
+            org.slf4j.LoggerFactory.getLogger(SmartHelpService.class)
+                    .error("Stuck notification failed", e);
+        }
     }
 
     // ------------------------------------------------

@@ -16,6 +16,8 @@ public class Task {
     public TaskType type = TaskType.TASK;
     public Priority priority = Priority.MEDIUM;
     public String assigneeId;
+    public String assignedById; // who assigned this task
+
     public LocalDate dueDate;
     public boolean reminderSent;
     public Instant createdAt = Instant.now();
