@@ -1,6 +1,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
+
 import {
     Activity,
     AlertCircle,
@@ -11,7 +13,6 @@ import {
     RefreshCw,
     Scale,
     Search,
-    Settings2,
     Sparkles,
     Users,
     X,
@@ -207,6 +208,7 @@ const WorkloadBalancer = () => {
             }
         } catch (err) {
             setError(err.message || "Unable to load recommendations.");
+            toast.error(err.message || "Unable to load recommendations.");
         } finally {
             setRecommendationsLoading(false);
         }
@@ -220,6 +222,7 @@ const WorkloadBalancer = () => {
         setSelectedAssignee("");
     };
 
+    // Assign task and show toast notification
     const assignTask = async () => {
         if (!selectedTask || !selectedAssignee) return;
 
@@ -234,14 +237,22 @@ const WorkloadBalancer = () => {
                 body: { assigneeId: selectedAssignee },
             });
 
+            // Refresh workspace and workload data
             await dispatch(loadWorkspaces());
             await loadDashboard(true);
 
+            // Close modal
             setSelectedTask(null);
             setRecommendations([]);
             setSelectedAssignee("");
+
+            // Success notification
+            toast.success("Task assigned successfully!");
         } catch (err) {
-            setError(err.message || "Unable to assign this task.");
+            const message = err.message || "Unable to assign this task.";
+
+            setError(message);
+            toast.error(message);
         } finally {
             setAssigning(false);
         }
@@ -320,7 +331,7 @@ const WorkloadBalancer = () => {
 
                     <button
                         onClick={() => loadDashboard()}
-                        className="mt-5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700 transition"
+                        className="mt-5 px-4 py-2 rounded-lg bg-violet-600 text-white text-sm hover:bg-violet-700 transition"
                     >
                         Try again
                     </button>
@@ -332,13 +343,11 @@ const WorkloadBalancer = () => {
     return (
         <div className="w-full min-w-0 max-w-6xl mx-auto space-y-6">
 
-            {/* Header - Same style as main Dashboard */}
+            {/* Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                        <Scale className="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0" />
-
+                        <Scale className="w-6 h-6 text-violet-600 dark:text-violet-400 shrink-0" />
                         <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white break-words">
                             Workload Balancer
                         </h1>
@@ -380,7 +389,6 @@ const WorkloadBalancer = () => {
 
             {/* Statistics */}
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-4">
-
                 <StatCard
                     icon={<Users size={19} />}
                     label="Team members"
@@ -416,11 +424,10 @@ const WorkloadBalancer = () => {
                     iconStyle="bg-rose-50 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400"
                     cardClass={cardClass}
                 />
-
             </div>
 
             {/* Workload overview */}
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 lg:gap-8">
 
                 {/* Team workload */}
                 <div className={`xl:col-span-2 min-w-0 p-4 sm:p-5 ${cardClass}`}>
@@ -667,7 +674,7 @@ const WorkloadBalancer = () => {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search tasks..."
-                            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-800 dark:text-zinc-200 placeholder:text-gray-400 dark:placeholder:text-zinc-500 rounded-lg outline-none focus:border-blue-400"
+                            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-800 dark:text-zinc-200 placeholder:text-gray-400 dark:placeholder:text-zinc-500 rounded-lg outline-none focus:border-violet-400"
                         />
                     </div>
                 </div>
@@ -721,7 +728,7 @@ const WorkloadBalancer = () => {
 
                                     <button
                                         onClick={() => openAssignment(task)}
-                                        className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition"
+                                        className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition"
                                     >
                                         Find best member
                                         <ArrowRight size={15} />
@@ -748,7 +755,7 @@ const WorkloadBalancer = () => {
                         <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <Sparkles size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                                    <Sparkles size={18} className="text-violet-600 dark:text-violet-400 shrink-0" />
                                     <h2 className="font-semibold text-gray-900 dark:text-zinc-100">
                                         Recommended team members
                                     </h2>
@@ -771,7 +778,7 @@ const WorkloadBalancer = () => {
                         <div className="p-4 sm:p-5">
                             {recommendationsLoading ? (
                                 <div className="py-10 flex flex-col items-center gap-3 text-gray-500 dark:text-zinc-400">
-                                    <Loader2 className="animate-spin text-blue-500" />
+                                    <Loader2 className="animate-spin text-violet-500" />
                                     <p className="text-sm">
                                         Finding suitable team members...
                                     </p>
@@ -786,7 +793,7 @@ const WorkloadBalancer = () => {
                                             onClick={() => setSelectedAssignee(member.userId)}
                                             className={`w-full text-left p-3 rounded-xl border transition ${
                                                 selectedAssignee === member.userId
-                                                    ? "border-blue-400 bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/30"
+                                                    ? "border-violet-400 bg-violet-50/70 dark:border-violet-500 dark:bg-violet-950/30"
                                                     : "border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600"
                                             }`}
                                         >
@@ -800,7 +807,7 @@ const WorkloadBalancer = () => {
                                                         </p>
 
                                                         {index === 0 && (
-                                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+                                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300">
                                                                 Best match
                                                             </span>
                                                         )}
@@ -819,7 +826,7 @@ const WorkloadBalancer = () => {
 
                                                 <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                                                     selectedAssignee === member.userId
-                                                        ? "border-blue-600 bg-blue-600"
+                                                        ? "border-violet-600 bg-violet-600"
                                                         : "border-gray-300 dark:border-zinc-600"
                                                 }`}>
                                                     {selectedAssignee === member.userId && (
@@ -849,7 +856,7 @@ const WorkloadBalancer = () => {
                                     !selectedAssignee ||
                                     recommendationsLoading
                                 }
-                                className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                                className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 inline-flex items-center justify-center gap-2"
                             >
                                 {assigning ? (
                                     <>
@@ -906,7 +913,7 @@ const Avatar = ({ member }) => (
             className="w-9 h-9 rounded-full object-cover shrink-0"
         />
     ) : (
-        <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center text-xs font-semibold shrink-0">
+        <div className="w-9 h-9 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 flex items-center justify-center text-xs font-semibold shrink-0">
             {getInitials(member.name)}
         </div>
     )
@@ -927,7 +934,7 @@ const CapacityRow = ({ color, label, value }) => (
 
 const Insight = ({ icon, text }) => (
     <div className="flex items-start gap-2.5 p-3 bg-white/80 dark:bg-zinc-900/80 rounded-lg min-w-0">
-        <span className="text-blue-600 dark:text-blue-400 mt-0.5 shrink-0">
+        <span className="text-violet-600 dark:text-violet-400 mt-0.5 shrink-0">
             {icon}
         </span>
 
