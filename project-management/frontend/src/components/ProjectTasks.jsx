@@ -1,9 +1,9 @@
-
 import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, runAction } from "../api";
+import { removeTasks, updateTask, setWorkspaces } from "../features/workspaceSlice";
 import { usePinnedTasks } from "./usePinnedTasks";
 import ImStuckButton from "./ImStuckButton";
 
@@ -110,8 +110,14 @@ const ProjectTasks = ({ tasks = [] }) => {
         setFilters((prev) => ({ ...prev, [name]: value }));
     };
 
+    // Saved copy of the data, used to undo the screen change if a request fails
+    const workspaces = useSelector((state) => state.workspace.workspaces);
+
     const handleStatusChange = async (taskId, newStatus) => {
-        await runAction(
+        const before = workspaces;
+        dispatch(updateTask({ id: taskId, changes: { status: newStatus } }));
+
+        const ok = await runAction(
             dispatch,
             () => api(`/tasks/${taskId}`, {
                 method: "PATCH",
@@ -119,6 +125,8 @@ const ProjectTasks = ({ tasks = [] }) => {
             }),
             "Task status updated"
         );
+
+        if (!ok) dispatch(setWorkspaces(before));
     };
 
     const [undo, setUndo] = useState(null);
@@ -138,7 +146,14 @@ const ProjectTasks = ({ tasks = [] }) => {
     );
 
     const handleAssign = async (taskId, assigneeId) => {
-        await runAction(
+        const before = workspaces;
+        const assignee =
+            projects
+                .flatMap((p) => p.members || [])
+                .find(({ user }) => user.id === assigneeId)?.user || null;
+        dispatch(updateTask({ id: taskId, changes: { assignee, assigneeId: assigneeId || null } }));
+
+        const ok = await runAction(
             dispatch,
             () => api(`/tasks/${taskId}`, {
                 method: "PATCH",
@@ -146,6 +161,8 @@ const ProjectTasks = ({ tasks = [] }) => {
             }),
             "Assignee updated"
         );
+
+        if (!ok) dispatch(setWorkspaces(before));
     };
 
     const assigneeSelect = (task) => (
@@ -171,9 +188,14 @@ const ProjectTasks = ({ tasks = [] }) => {
         if (busy) return;
 
         const ids = selectedTasks;
+        const before = workspaces;
         let batch;
 
         setBusy("delete");
+
+        // hide the tasks right away
+        dispatch(removeTasks(ids));
+        setSelectedTasks([]);
 
         const ok = await runAction(
             dispatch,
@@ -189,11 +211,14 @@ const ProjectTasks = ({ tasks = [] }) => {
         setBusy("");
 
         if (ok) {
-            setSelectedTasks([]);
             setUndo({
                 batchId: batch.batchId,
                 count: ids.length
             });
+        } else {
+            // bring the tasks back
+            dispatch(setWorkspaces(before));
+            setSelectedTasks(ids);
         }
     };
 

@@ -15,7 +15,7 @@ public class Task {
     public TaskStatus status = TaskStatus.TODO;
     public TaskType type = TaskType.TASK;
     public Priority priority = Priority.MEDIUM;
-    public String assigneeId;
+    @Indexed public String assigneeId;
     public String assignedById; // who assigned this task
 
     public LocalDate dueDate;

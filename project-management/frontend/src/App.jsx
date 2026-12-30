@@ -1,18 +1,11 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Routes, Route } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast, { Toaster } from "react-hot-toast";
 
 import Layout from "./pages/Layout";
-import Dashboard from "./pages/Dashboard";
-import Projects from "./pages/Projects";
-import Team from "./pages/Team";
-import ProjectDetails from "./pages/ProjectDetails";
-import TaskDetails from "./pages/TaskDetails";
 import AuthPage from "./pages/AuthPage";
-import CelebrationTest from "./pages/CelebrationTest";
-import WorkloadBalancer from "./components/WorkloadBalancer";
 
 import {
     api,
@@ -29,6 +22,32 @@ import {
 
 import { loadTheme } from "./features/themeSlice";
 import useLiveUpdates from "./useLiveUpdates";
+
+// These pages are downloaded only when first opened
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Projects = lazy(() => import("./pages/Projects"));
+const Team = lazy(() => import("./pages/Team"));
+const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
+const TaskDetails = lazy(() => import("./pages/TaskDetails"));
+const CelebrationTest = lazy(() => import("./pages/CelebrationTest"));
+const WorkloadBalancer = lazy(() => import("./components/WorkloadBalancer"));
+
+// The sidebar and navbar stay on screen while a page loads
+const page = (element) => (
+    <Suspense
+        fallback={
+            <div
+                role="status"
+                aria-label="Loading"
+                className="flex min-h-[70vh] w-full items-center justify-center"
+            >
+                <div className="size-10 animate-spin rounded-full border-4 border-blue-600/30 border-t-blue-600" />
+            </div>
+        }
+    >
+        {element}
+    </Suspense>
+);
 
 // Read tokens from emailed links once, then remove them from the URL.
 const params = new URLSearchParams(window.location.search);
@@ -141,31 +160,31 @@ const App = () => {
         content = (
             <Routes>
                 <Route path="/" element={<Layout />}>
-                    <Route index element={<Dashboard />} />
+                    <Route index element={page(<Dashboard />)} />
 
-                    <Route path="team" element={<Team />} />
+                    <Route path="team" element={page(<Team />)} />
 
-                    <Route path="projects" element={<Projects />} />
+                    <Route path="projects" element={page(<Projects />)} />
 
                     <Route
                         path="projectsDetail"
-                        element={<ProjectDetails />}
+                        element={page(<ProjectDetails />)}
                     />
 
                     <Route
                         path="taskDetails"
-                        element={<TaskDetails />}
+                        element={page(<TaskDetails />)}
                     />
 
                     {/* AI Workload Balancer */}
                     <Route
                         path="workload-balancer"
-                        element={<WorkloadBalancer />}
+                        element={page(<WorkloadBalancer />)}
                     />
 
                     <Route
                         path="/celebration-test"
-                        element={<CelebrationTest />}
+                        element={page(<CelebrationTest />)}
                     />
                 </Route>
             </Routes>
