@@ -23,6 +23,20 @@ import {
 
 import { api, loadWorkspaces } from "../api";
 
+const notifySuccess = (message) => {
+    toast.success(message, {
+        duration: 4000,
+        position: "top-center",
+    });
+};
+
+const notifyError = (message) => {
+    toast.error(message, {
+        duration: 5000,
+        position: "top-center",
+    });
+};
+
 const getInitials = (name = "") =>
     name
         .split(" ")
@@ -207,8 +221,9 @@ const WorkloadBalancer = () => {
                 setSelectedAssignee(list[0].userId);
             }
         } catch (err) {
-            setError(err.message || "Unable to load recommendations.");
-            toast.error(err.message || "Unable to load recommendations.");
+            const message = err.message || "Unable to load recommendations.";
+            setError(message);
+            notifyError(message);
         } finally {
             setRecommendationsLoading(false);
         }
@@ -222,7 +237,7 @@ const WorkloadBalancer = () => {
         setSelectedAssignee("");
     };
 
-    // Assign task and show toast notification
+    // Responsive task assignment notification
     const assignTask = async () => {
         if (!selectedTask || !selectedAssignee) return;
 
@@ -237,22 +252,19 @@ const WorkloadBalancer = () => {
                 body: { assigneeId: selectedAssignee },
             });
 
-            // Refresh workspace and workload data
             await dispatch(loadWorkspaces());
             await loadDashboard(true);
 
-            // Close modal
             setSelectedTask(null);
             setRecommendations([]);
             setSelectedAssignee("");
 
-            // Success notification
-            toast.success("Task assigned successfully!");
+            notifySuccess("Task assigned successfully!");
         } catch (err) {
             const message = err.message || "Unable to assign this task.";
 
             setError(message);
-            toast.error(message);
+            notifyError(message);
         } finally {
             setAssigning(false);
         }
@@ -389,59 +401,24 @@ const WorkloadBalancer = () => {
 
             {/* Statistics */}
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-4">
-                <StatCard
-                    icon={<Users size={19} />}
-                    label="Team members"
-                    value={stats.totalMembers}
-                    description="Workspace members"
-                    iconStyle="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
-                    cardClass={cardClass}
-                />
+                <StatCard icon={<Users size={19} />} label="Team members" value={stats.totalMembers} description="Workspace members" iconStyle="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400" cardClass={cardClass} />
 
-                <StatCard
-                    icon={<BriefcaseBusiness size={19} />}
-                    label="Total tasks"
-                    value={stats.totalTasks}
-                    description={`${stats.completedTasks} completed`}
-                    iconStyle="bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400"
-                    cardClass={cardClass}
-                />
+                <StatCard icon={<BriefcaseBusiness size={19} />} label="Total tasks" value={stats.totalTasks} description={`${stats.completedTasks} completed`} iconStyle="bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400" cardClass={cardClass} />
 
-                <StatCard
-                    icon={<Activity size={19} />}
-                    label="Active tasks"
-                    value={stats.activeTasks}
-                    description="Tasks not completed"
-                    iconStyle="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
-                    cardClass={cardClass}
-                />
+                <StatCard icon={<Activity size={19} />} label="Active tasks" value={stats.activeTasks} description="Tasks not completed" iconStyle="bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400" cardClass={cardClass} />
 
-                <StatCard
-                    icon={<AlertCircle size={19} />}
-                    label="Overloaded members"
-                    value={stats.overloaded}
-                    description={`${stats.available} members available`}
-                    iconStyle="bg-rose-50 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400"
-                    cardClass={cardClass}
-                />
+                <StatCard icon={<AlertCircle size={19} />} label="Overloaded members" value={stats.overloaded} description={`${stats.available} members available`} iconStyle="bg-rose-50 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400" cardClass={cardClass} />
             </div>
 
             {/* Workload overview */}
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 lg:gap-8">
-
-                {/* Team workload */}
                 <div className={`xl:col-span-2 min-w-0 p-4 sm:p-5 ${cardClass}`}>
                     <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
                             <h2 className={headingClass}>Team workload</h2>
-                            <p className={`text-xs mt-1 ${mutedClass}`}>
-                                Current workload distribution
-                            </p>
+                            <p className={`text-xs mt-1 ${mutedClass}`}>Current workload distribution</p>
                         </div>
-
-                        <span className={`text-xs shrink-0 ${mutedClass}`}>
-                            {members.length} members
-                        </span>
+                        <span className={`text-xs shrink-0 ${mutedClass}`}>{members.length} members</span>
                     </div>
 
                     {members.length === 0 ? (
@@ -449,46 +426,26 @@ const WorkloadBalancer = () => {
                     ) : (
                         <div className="space-y-5">
                             {members.map((member) => {
-                                const percentage = Math.max(
-                                    0,
-                                    member.workloadPercentage || 0
-                                );
+                                const percentage = Math.max(0, member.workloadPercentage || 0);
 
                                 return (
                                     <div key={member.userId} className="space-y-2">
                                         <div className="flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <Avatar member={member} />
-
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-medium text-gray-800 dark:text-zinc-200 truncate">
-                                                        {member.name || "Team member"}
-                                                    </p>
-                                                    <p className={`text-xs ${mutedClass}`}>
-                                                        {member.totalTasks || 0} tasks
-                                                    </p>
+                                                    <p className="text-sm font-medium text-gray-800 dark:text-zinc-200 truncate">{member.name || "Team member"}</p>
+                                                    <p className={`text-xs ${mutedClass}`}>{member.totalTasks || 0} tasks</p>
                                                 </div>
                                             </div>
-
                                             <div className="text-right shrink-0">
-                                                <p className="text-sm font-semibold text-gray-700 dark:text-zinc-200">
-                                                    {percentage}%
-                                                </p>
-                                                <p className={`text-[11px] ${mutedClass}`}>
-                                                    {getStatus(percentage)}
-                                                </p>
+                                                <p className="text-sm font-semibold text-gray-700 dark:text-zinc-200">{percentage}%</p>
+                                                <p className={`text-[11px] ${mutedClass}`}>{getStatus(percentage)}</p>
                                             </div>
                                         </div>
-
                                         <div className="h-2.5 w-full rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
-                                            <div
-                                                className={`h-full rounded-full transition-all duration-500 ${getWorkloadColor(percentage)}`}
-                                                style={{
-                                                    width: `${Math.min(percentage, 100)}%`,
-                                                }}
-                                            />
+                                            <div className={`h-full rounded-full transition-all duration-500 ${getWorkloadColor(percentage)}`} style={{ width: `${Math.min(percentage, 100)}%` }} />
                                         </div>
-
                                         <div className={`flex justify-between gap-2 text-[11px] ${mutedClass}`}>
                                             <span>{member.workloadPoints || 0} workload points</span>
                                             <span>Capacity: {member.capacityPoints || 10}</span>
@@ -503,24 +460,13 @@ const WorkloadBalancer = () => {
                 {/* Team capacity */}
                 <div className={`min-w-0 p-4 sm:p-5 ${cardClass}`}>
                     <h2 className={headingClass}>Team capacity</h2>
-                    <p className={`text-xs mt-1 ${mutedClass}`}>
-                        Average workload across members
-                    </p>
+                    <p className={`text-xs mt-1 ${mutedClass}`}>Average workload across members</p>
 
                     <div className="flex flex-col items-center justify-center py-7">
-                        <div
-                            className="w-36 h-36 sm:w-40 sm:h-40 rounded-full flex items-center justify-center"
-                            style={{
-                                background: `conic-gradient(#9185C5 ${Math.min(averageWorkload, 100)}%, ${isDark ? "#3f3f46" : "#F0EFF4"} 0%)`,
-                            }}
-                        >
+                        <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full flex items-center justify-center" style={{ background: `conic-gradient(#9185C5 ${Math.min(averageWorkload, 100)}%, ${isDark ? "#3f3f46" : "#F0EFF4"} 0%)` }}>
                             <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white dark:bg-zinc-900 flex flex-col items-center justify-center">
-                                <span className="text-3xl font-semibold text-gray-900 dark:text-zinc-100">
-                                    {averageWorkload}%
-                                </span>
-                                <span className={`text-xs ${mutedClass}`}>
-                                    Average
-                                </span>
+                                <span className="text-3xl font-semibold text-gray-900 dark:text-zinc-100">{averageWorkload}%</span>
+                                <span className={`text-xs ${mutedClass}`}>Average</span>
                             </div>
                         </div>
                     </div>
@@ -540,46 +486,20 @@ const WorkloadBalancer = () => {
                     <div className="p-2 rounded-lg bg-white dark:bg-zinc-900 shrink-0">
                         <Sparkles size={18} className="text-blue-600 dark:text-blue-400" />
                     </div>
-
                     <div>
                         <h2 className={headingClass}>Workload insights</h2>
-                        <p className={`text-xs ${mutedClass}`}>
-                            Based on current team workload
-                        </p>
+                        <p className={`text-xs ${mutedClass}`}>Based on current team workload</p>
                     </div>
                 </div>
 
                 {members.length === 0 ? (
-                    <p className={`text-sm ${mutedClass}`}>
-                        Workload insights will appear when team workload data is available.
-                    </p>
+                    <p className={`text-sm ${mutedClass}`}>Workload insights will appear when team workload data is available.</p>
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                        {stats.overloaded > 0 && (
-                            <Insight
-                                icon={<AlertCircle size={17} />}
-                                text={`${stats.overloaded} team member(s) have reached or exceeded their workload capacity. Consider redistributing some tasks.`}
-                            />
-                        )}
-
-                        {stats.available > 0 && (
-                            <Insight
-                                icon={<Zap size={17} />}
-                                text={`${stats.available} team member(s) have available capacity and may be suitable for new tasks.`}
-                            />
-                        )}
-
-                        {stats.overloaded === 0 && stats.available === 0 && (
-                            <Insight
-                                icon={<CheckCircle2 size={17} />}
-                                text="The team workload is relatively balanced. Continue monitoring task distribution."
-                            />
-                        )}
-
-                        <Insight
-                            icon={<Activity size={17} />}
-                            text={`Average team workload is ${averageWorkload}%. Review individual workloads before assigning high-priority tasks.`}
-                        />
+                        {stats.overloaded > 0 && <Insight icon={<AlertCircle size={17} />} text={`${stats.overloaded} team member(s) have reached or exceeded their workload capacity. Consider redistributing some tasks.`} />}
+                        {stats.available > 0 && <Insight icon={<Zap size={17} />} text={`${stats.available} team member(s) have available capacity and may be suitable for new tasks.`} />}
+                        {stats.overloaded === 0 && stats.available === 0 && <Insight icon={<CheckCircle2 size={17} />} text="The team workload is relatively balanced. Continue monitoring task distribution." />}
+                        <Insight icon={<Activity size={17} />} text={`Average team workload is ${averageWorkload}%. Review individual workloads before assigning high-priority tasks.`} />
                     </div>
                 )}
             </div>
@@ -588,9 +508,7 @@ const WorkloadBalancer = () => {
             <div className={`${cardClass} min-w-0 overflow-hidden`}>
                 <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800">
                     <h2 className={headingClass}>Team workload details</h2>
-                    <p className={`text-xs mt-1 ${mutedClass}`}>
-                        Task distribution and workload by member
-                    </p>
+                    <p className={`text-xs mt-1 ${mutedClass}`}>Task distribution and workload by member</p>
                 </div>
 
                 {members.length === 0 ? (
@@ -608,40 +526,22 @@ const WorkloadBalancer = () => {
                                     <th className="text-right font-medium px-5 py-3">Status</th>
                                 </tr>
                             </thead>
-
                             <tbody className="divide-y divide-gray-100 dark:divide-zinc-800">
                                 {members.map((member) => (
-                                    <tr
-                                        key={member.userId}
-                                        className="hover:bg-gray-50/70 dark:hover:bg-zinc-800/50"
-                                    >
+                                    <tr key={member.userId} className="hover:bg-gray-50/70 dark:hover:bg-zinc-800/50">
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
                                                 <Avatar member={member} />
                                                 <div className="min-w-0">
-                                                    <p className="font-medium text-gray-800 dark:text-zinc-200">
-                                                        {member.name || "Team member"}
-                                                    </p>
-                                                    <p className="text-xs text-gray-400 dark:text-zinc-500">
-                                                        {member.email || ""}
-                                                    </p>
+                                                    <p className="font-medium text-gray-800 dark:text-zinc-200">{member.name || "Team member"}</p>
+                                                    <p className="text-xs text-gray-400 dark:text-zinc-500">{member.email || ""}</p>
                                                 </div>
                                             </div>
                                         </td>
-
-                                        <td className="text-center px-4 py-4 text-gray-700 dark:text-zinc-300">
-                                            {member.totalTasks || 0}
-                                        </td>
-                                        <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">
-                                            {member.todoTasks || 0}
-                                        </td>
-                                        <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">
-                                            {member.inProgressTasks || 0}
-                                        </td>
-                                        <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">
-                                            {member.completedTasks || 0}
-                                        </td>
-
+                                        <td className="text-center px-4 py-4 text-gray-700 dark:text-zinc-300">{member.totalTasks || 0}</td>
+                                        <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">{member.todoTasks || 0}</td>
+                                        <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">{member.inProgressTasks || 0}</td>
+                                        <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">{member.completedTasks || 0}</td>
                                         <td className="text-right px-5 py-4">
                                             <span className={`inline-flex whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-medium ${getStatusStyle(member.workloadPercentage || 0)}`}>
                                                 {getStatus(member.workloadPercentage || 0)}
@@ -660,16 +560,10 @@ const WorkloadBalancer = () => {
                 <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="min-w-0">
                         <h2 className={headingClass}>Smart task assignment</h2>
-                        <p className={`text-xs mt-1 ${mutedClass}`}>
-                            Find available team members for active tasks.
-                        </p>
+                        <p className={`text-xs mt-1 ${mutedClass}`}>Find available team members for active tasks.</p>
                     </div>
-
                     <div className="relative w-full sm:w-64 shrink-0">
-                        <Search
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                        />
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -680,43 +574,23 @@ const WorkloadBalancer = () => {
                 </div>
 
                 {filteredTasks.length === 0 ? (
-                    <EmptyState
-                        message={
-                            activeTasks.length === 0
-                                ? "There are no active tasks in this workspace."
-                                : "No tasks match your search."
-                        }
-                    />
+                    <EmptyState message={activeTasks.length === 0 ? "There are no active tasks in this workspace." : "No tasks match your search."} />
                 ) : (
                     <div className="divide-y divide-gray-100 dark:divide-zinc-800">
                         {filteredTasks.map((task) => {
-                            const assignee =
-                                task.assignee?.name ||
-                                task.assignee?.email ||
-                                "Unassigned";
+                            const assignee = task.assignee?.name || task.assignee?.email || "Unassigned";
 
                             return (
-                                <div
-                                    key={task.id || task._id}
-                                    className="p-4 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3 hover:bg-gray-50/70 dark:hover:bg-zinc-800/40"
-                                >
+                                <div key={task.id || task._id} className="p-4 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3 hover:bg-gray-50/70 dark:hover:bg-zinc-800/40">
                                     <div className="min-w-0 flex-1">
-                                        <h3 className="text-sm font-medium text-gray-800 dark:text-zinc-200 break-words">
-                                            {task.title || "Untitled task"}
-                                        </h3>
-
+                                        <h3 className="text-sm font-medium text-gray-800 dark:text-zinc-200 break-words">{task.title || "Untitled task"}</h3>
                                         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs ${mutedClass}`}>
                                             <span>{task.projectName}</span>
-
                                             <span className="flex items-center gap-1">
                                                 <UserRound size={12} />
                                                 {assignee}
                                             </span>
-
-                                            {task.priority && (
-                                                <span>Priority: {task.priority}</span>
-                                            )}
-
+                                            {task.priority && <span>Priority: {task.priority}</span>}
                                             {task.due_date && (
                                                 <span className="flex items-center gap-1">
                                                     <Clock size={12} />
@@ -725,11 +599,7 @@ const WorkloadBalancer = () => {
                                             )}
                                         </div>
                                     </div>
-
-                                    <button
-                                        onClick={() => openAssignment(task)}
-                                        className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition"
-                                    >
+                                    <button onClick={() => openAssignment(task)} className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition">
                                         Find best member
                                         <ArrowRight size={15} />
                                     </button>
@@ -745,32 +615,19 @@ const WorkloadBalancer = () => {
                 <div
                     className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
                     onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) {
-                            closeAssignment();
-                        }
+                        if (event.target === event.currentTarget) closeAssignment();
                     }}
                 >
                     <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl sm:rounded-2xl shadow-xl">
-
                         <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <Sparkles size={18} className="text-violet-600 dark:text-violet-400 shrink-0" />
-                                    <h2 className="font-semibold text-gray-900 dark:text-zinc-100">
-                                        Recommended team members
-                                    </h2>
+                                    <h2 className="font-semibold text-gray-900 dark:text-zinc-100">Recommended team members</h2>
                                 </div>
-
-                                <p className="text-xs text-gray-600 dark:text-zinc-400 mt-2 break-words">
-                                    {selectedTask.title}
-                                </p>
+                                <p className="text-xs text-gray-600 dark:text-zinc-400 mt-2 break-words">{selectedTask.title}</p>
                             </div>
-
-                            <button
-                                onClick={closeAssignment}
-                                disabled={assigning}
-                                className="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 shrink-0"
-                            >
+                            <button onClick={closeAssignment} disabled={assigning} className="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 shrink-0">
                                 <X size={19} />
                             </button>
                         </div>
@@ -779,9 +636,7 @@ const WorkloadBalancer = () => {
                             {recommendationsLoading ? (
                                 <div className="py-10 flex flex-col items-center gap-3 text-gray-500 dark:text-zinc-400">
                                     <Loader2 className="animate-spin text-violet-500" />
-                                    <p className="text-sm">
-                                        Finding suitable team members...
-                                    </p>
+                                    <p className="text-sm">Finding suitable team members...</p>
                                 </div>
                             ) : recommendations.length === 0 ? (
                                 <EmptyState message="No assignment recommendations are available for this task." />
@@ -799,39 +654,24 @@ const WorkloadBalancer = () => {
                                         >
                                             <div className="flex items-center gap-3">
                                                 <Avatar member={member} />
-
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <p className="text-sm font-medium text-gray-800 dark:text-zinc-200">
-                                                            {member.name || "Team member"}
-                                                        </p>
-
+                                                        <p className="text-sm font-medium text-gray-800 dark:text-zinc-200">{member.name || "Team member"}</p>
                                                         {index === 0 && (
-                                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300">
-                                                                Best match
-                                                            </span>
+                                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300">Best match</span>
                                                         )}
                                                     </div>
-
-                                                    <p className="text-xs text-gray-600 dark:text-zinc-400 mt-1 break-words">
-                                                        {member.reason || "Available workload capacity"}
-                                                    </p>
-
+                                                    <p className="text-xs text-gray-600 dark:text-zinc-400 mt-1 break-words">{member.reason || "Available workload capacity"}</p>
                                                     <p className="text-xs text-gray-400 dark:text-zinc-500 mt-1">
-                                                        {member.activeTasks || 0} active tasks
-                                                        {" · "}
-                                                        {member.workloadPercentage || 0}% workload
+                                                        {member.activeTasks || 0} active tasks · {member.workloadPercentage || 0}% workload
                                                     </p>
                                                 </div>
-
                                                 <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                                                     selectedAssignee === member.userId
                                                         ? "border-violet-600 bg-violet-600"
                                                         : "border-gray-300 dark:border-zinc-600"
                                                 }`}>
-                                                    {selectedAssignee === member.userId && (
-                                                        <CheckCircle2 size={14} className="text-white" />
-                                                    )}
+                                                    {selectedAssignee === member.userId && <CheckCircle2 size={14} className="text-white" />}
                                                 </div>
                                             </div>
                                         </button>
@@ -841,21 +681,12 @@ const WorkloadBalancer = () => {
                         </div>
 
                         <div className="p-4 sm:p-5 border-t border-gray-100 dark:border-zinc-800 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3">
-                            <button
-                                onClick={closeAssignment}
-                                disabled={assigning}
-                                className="w-full sm:w-auto px-4 py-2.5 text-sm text-gray-600 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg"
-                            >
+                            <button onClick={closeAssignment} disabled={assigning} className="w-full sm:w-auto px-4 py-2.5 text-sm text-gray-600 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">
                                 Cancel
                             </button>
-
                             <button
                                 onClick={assignTask}
-                                disabled={
-                                    assigning ||
-                                    !selectedAssignee ||
-                                    recommendationsLoading
-                                }
+                                disabled={assigning || !selectedAssignee || recommendationsLoading}
                                 className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 inline-flex items-center justify-center gap-2"
                             >
                                 {assigning ? (
@@ -863,9 +694,7 @@ const WorkloadBalancer = () => {
                                         <Loader2 size={15} className="animate-spin" />
                                         Assigning...
                                     </>
-                                ) : (
-                                    "Assign task"
-                                )}
+                                ) : "Assign task"}
                             </button>
                         </div>
                     </div>
@@ -875,43 +704,22 @@ const WorkloadBalancer = () => {
     );
 };
 
-const StatCard = ({
-    icon,
-    label,
-    value,
-    description,
-    iconStyle,
-    cardClass,
-}) => (
+const StatCard = ({ icon, label, value, description, iconStyle, cardClass }) => (
     <div className={`min-w-0 p-4 sm:p-5 ${cardClass}`}>
         <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-                <p className="text-sm text-gray-600 dark:text-zinc-400">
-                    {label}
-                </p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-zinc-100 mt-2">
-                    {value}
-                </p>
+                <p className="text-sm text-gray-600 dark:text-zinc-400">{label}</p>
+                <p className="text-2xl font-semibold text-gray-900 dark:text-zinc-100 mt-2">{value}</p>
             </div>
-
-            <div className={`p-3 rounded-xl shrink-0 ${iconStyle}`}>
-                {icon}
-            </div>
+            <div className={`p-3 rounded-xl shrink-0 ${iconStyle}`}>{icon}</div>
         </div>
-
-        <p className="text-xs text-gray-500 dark:text-zinc-500 mt-3">
-            {description}
-        </p>
+        <p className="text-xs text-gray-500 dark:text-zinc-500 mt-3">{description}</p>
     </div>
 );
 
 const Avatar = ({ member }) => (
     member.image ? (
-        <img
-            src={member.image}
-            alt={member.name || "Team member"}
-            className="w-9 h-9 rounded-full object-cover shrink-0"
-        />
+        <img src={member.image} alt={member.name || "Team member"} className="w-9 h-9 rounded-full object-cover shrink-0" />
     ) : (
         <div className="w-9 h-9 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 flex items-center justify-center text-xs font-semibold shrink-0">
             {getInitials(member.name)}
@@ -925,31 +733,21 @@ const CapacityRow = ({ color, label, value }) => (
             <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${color}`} />
             <span className="text-gray-600 dark:text-zinc-400">{label}</span>
         </div>
-
-        <span className="font-medium text-gray-700 dark:text-zinc-300">
-            {value}
-        </span>
+        <span className="font-medium text-gray-700 dark:text-zinc-300">{value}</span>
     </div>
 );
 
 const Insight = ({ icon, text }) => (
     <div className="flex items-start gap-2.5 p-3 bg-white/80 dark:bg-zinc-900/80 rounded-lg min-w-0">
-        <span className="text-violet-600 dark:text-violet-400 mt-0.5 shrink-0">
-            {icon}
-        </span>
-
-        <p className="text-xs leading-5 text-gray-600 dark:text-zinc-300">
-            {text}
-        </p>
+        <span className="text-violet-600 dark:text-violet-400 mt-0.5 shrink-0">{icon}</span>
+        <p className="text-xs leading-5 text-gray-600 dark:text-zinc-300">{text}</p>
     </div>
 );
 
 const EmptyState = ({ message }) => (
     <div className="py-10 px-5 text-center">
         <Users className="w-8 h-8 text-gray-300 dark:text-zinc-600 mx-auto mb-3" />
-        <p className="text-sm text-gray-600 dark:text-zinc-400">
-            {message}
-        </p>
+        <p className="text-sm text-gray-600 dark:text-zinc-400">{message}</p>
     </div>
 );
 

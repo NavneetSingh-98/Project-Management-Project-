@@ -174,7 +174,41 @@ const App = () => {
 
     return (
         <>
-            <Toaster />
+            {/* Global Responsive Toast Notifications */}
+            <Toaster
+                position="top-center"
+                reverseOrder={false}
+                gutter={8}
+                containerStyle={{
+                    top: 16,
+                    left: 12,
+                    right: 12,
+                    zIndex: 999999,
+                }}
+                toastOptions={{
+                    duration: 4000,
+                    style: {
+                        maxWidth: "100%",
+                        padding: "14px 16px",
+                        borderRadius: "12px",
+                        fontSize: "14px",
+                        fontWeight: "500",
+                    },
+                    success: {
+                        iconTheme: {
+                            primary: "#16a34a",
+                            secondary: "#ffffff",
+                        },
+                    },
+                    error: {
+                        iconTheme: {
+                            primary: "#ef4444",
+                            secondary: "#ffffff",
+                        },
+                    },
+                }}
+            />
+
             {content}
         </>
     );
