@@ -11,15 +11,13 @@ import {
     LayoutDashboardIcon,
     SettingsIcon,
     UsersIcon,
-    ScaleIcon,
-    InboxIcon
+    ScaleIcon
 } from 'lucide-react'
 
 const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
 
     const menuItems = [
         { name: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
-        { name: 'Inbox', href: '/inbox', icon: InboxIcon },
         { name: 'Projects', href: '/projects', icon: FolderOpenIcon },
         { name: 'Workload', href: '/workload-balancer', icon: UsersIcon },
         { name: 'Team', href: '/team', icon: ScaleIcon },
@@ -28,7 +26,6 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
     const sidebarRef = useRef(null)
     const [showSettings, setShowSettings] = useState(false)
 
-    // Close mobile sidebar when clicking outside
     useEffect(() => {
         function handleClickOutside(event) {
             if (
@@ -48,7 +45,7 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
 
     return (
         <>
-            {/* Mobile backdrop */}
+            {/* Dims the page behind the open sidebar (mobile only) */}
             <div
                 aria-hidden="true"
                 className={`sm:hidden fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 ${
@@ -73,7 +70,6 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
                 <div className="flex-1 overflow-y-scroll no-scrollbar flex flex-col">
                     <div>
                         <div className="p-4">
-
                             {menuItems.map((item) => (
                                 <NavLink
                                     to={item.href}
@@ -88,16 +84,9 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
                                     }
                                 >
                                     <item.icon size={16} />
-
                                     <p className="text-sm truncate">
                                         {item.name}
                                     </p>
-
-                                    {item.name === 'Inbox' && (
-                                        <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
-                                            New
-                                        </span>
-                                    )}
                                 </NavLink>
                             ))}
 
