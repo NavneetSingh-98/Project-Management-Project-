@@ -9,6 +9,16 @@ import SimilarTasks from "./SimilarTasks";
 const fieldClass =
     "w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1";
 
+const emptyForm = {
+    title: "",
+    description: "",
+    type: "TASK",
+    status: "TODO",
+    priority: "MEDIUM",
+    assigneeId: "",
+    due_date: "",
+};
+
 export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, projectId }) {
     const currentWorkspace = useSelector((state) => state.workspace?.currentWorkspace || null);
     const project = currentWorkspace?.projects.find((p) => p.id === projectId);
@@ -17,15 +27,7 @@ export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, pr
     const dispatch = useDispatch();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
-    const [formData, setFormData] = useState({
-        title: "",
-        description: "",
-        type: "TASK",
-        status: "TODO",
-        priority: "MEDIUM",
-        assigneeId: "",
-        due_date: "",
-    });
+    const [formData, setFormData] = useState(emptyForm);
 
     const fillWithAI = async () => {
         if (!formData.title.trim() || isGenerating) return;
@@ -47,10 +49,23 @@ export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, pr
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
+
         setIsSubmitting(true);
-        const ok = await runAction(dispatch, () => api(`/projects/${projectId}/tasks`, { method: "POST", body: formData }), "Task created");
+        setShowCreateTask(false); // close immediately
+        const toastId = toast.loading("Creating task...");
+
+        const ok = await runAction(
+            dispatch,
+            () => api(`/projects/${projectId}/tasks`, { method: "POST", body: formData }),
+            "Task created"
+        );
+
+        toast.dismiss(toastId);
         setIsSubmitting(false);
-        if (ok) setShowCreateTask(false);
+
+        if (ok) setFormData(emptyForm);
+        else setShowCreateTask(true); // reopen so nothing is lost
     };
 
     return showCreateTask ? (

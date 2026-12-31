@@ -8,10 +8,14 @@ const initialState = {
 };
 
 // currentWorkspace and the matching workspaces[] item must both change
+const onWorkspaces = (state, change) => {
+    [state.currentWorkspace, ...state.workspaces].forEach((w) => {
+        if (w) change(w);
+    });
+};
+
 const onProjects = (state, change) => {
-    [state.currentWorkspace, ...state.workspaces].forEach((w) =>
-        w?.projects?.forEach(change)
-    );
+    onWorkspaces(state, (w) => w.projects?.forEach(change));
 };
 
 const workspaceSlice = createSlice({
@@ -29,6 +33,30 @@ const workspaceSlice = createSlice({
         setCurrentWorkspace: (state, action) => {
             localStorage.setItem("currentWorkspaceId", action.payload);
             state.currentWorkspace = state.workspaces.find((w) => w.id === action.payload) || null;
+        },
+        // payload: { workspaceId, project }
+        addProject: (state, action) => {
+            const { workspaceId, project } = action.payload;
+            onWorkspaces(state, (w) => {
+                if (w.id !== workspaceId) return;
+                w.projects ||= [];
+                if (!w.projects.some((p) => p.id === project.id)) w.projects.push(project);
+            });
+        },
+        // payload: project id
+        removeProject: (state, action) => {
+            onWorkspaces(state, (w) => {
+                w.projects = (w.projects || []).filter((p) => p.id !== action.payload);
+            });
+        },
+        // payload: { projectId, task }
+        addTask: (state, action) => {
+            const { projectId, task } = action.payload;
+            onProjects(state, (p) => {
+                if (p.id !== projectId) return;
+                p.tasks ||= [];
+                if (!p.tasks.some((t) => t.id === task.id)) p.tasks.push(task);
+            });
         },
         // payload: array of task ids
         removeTasks: (state, action) => {
@@ -55,6 +83,9 @@ export const {
     setUser,
     setWorkspaces,
     setCurrentWorkspace,
+    addProject,
+    removeProject,
+    addTask,
     removeTasks,
     updateTask,
     setLoading,

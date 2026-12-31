@@ -290,8 +290,11 @@ const WorkloadBalancer = () => {
                 body: { assigneeId: selectedAssignee },
             });
 
-            await dispatch(loadWorkspaces());
-            await loadDashboard(true);
+            // Reload both together, without spinning the Refresh icon
+            await Promise.all([
+                dispatch(loadWorkspaces()),
+                api(`/workload/workspace/${workspaceId}`).then(setDashboard),
+            ]);
 
             setSelectedTask(null);
             setRecommendations([]);
@@ -366,11 +369,17 @@ const WorkloadBalancer = () => {
     const mutedClass =
         "text-gray-600 dark:text-zinc-400";
 
+    // Main page loading spinner — matches App.jsx
     if (loading) {
         return (
-            <div className="w-full max-w-6xl mx-auto min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-zinc-400">
-                <Loader2 className="w-8 h-8 animate-spin text-violet-500" />
-                <p className="text-sm">
+            <div
+                role="status"
+                aria-label="Loading workload dashboard"
+                className="flex min-h-[70vh] w-full flex-col items-center justify-center gap-3"
+            >
+                <div className="size-10 animate-spin rounded-full border-4 border-blue-600/30 border-t-blue-600" />
+
+                <p className="text-sm text-gray-500 dark:text-zinc-400">
                     Loading workload dashboard...
                 </p>
             </div>

@@ -51,41 +51,45 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
         }
     };
 
-    // finds the project we just created and saves the suggested tasks in it
-    const saveAiTasks = async (workspaceId, oldIds, name) => {
+    // Saves the suggested tasks in the project we just created
+    const saveAiTasks = async (projectId, workspaceId, oldIds, name) => {
         try {
-            const workspaces = await api("/workspaces");
-            const project = workspaces
-                .find((w) => w.id === workspaceId)
-                ?.projects.find((p) => !oldIds.has(p.id) && p.name.trim() === name.trim());
+            let id = projectId;
 
-            if (!project) throw new Error("Project created, but tasks could not be added");
+            // Only search for the project if the create request didn't return its id
+            if (!id) {
+                const workspaces = await api("/workspaces");
+                id = workspaces
+                    .find((w) => w.id === workspaceId)
+                    ?.projects.find((p) => !oldIds.has(p.id) && p.name.trim() === name.trim())?.id;
+            }
+            if (!id) throw new Error("Project created, but tasks could not be added");
 
             const today = format(new Date(), "yyyy-MM-dd");
             const dueDate =
                 formData.end_date >= today ? formData.end_date : format(addDays(new Date(), 7), "yyyy-MM-dd");
 
-            for (const task of aiTasks) {
-                await api(`/projects/${project.id}/tasks`, {
-                    method: "POST",
-                    body: {
-                        title: task.title,
-                        description: task.description,
-                        type: task.type,
-                        priority: task.priority,
-                        status: "TODO",
-                        assigneeId: "",
-                        due_date: dueDate,
-                    },
-                });
-            }
+            const results = await Promise.allSettled(
+                aiTasks.map((task) =>
+                    api(`/projects/${id}/tasks`, {
+                        method: "POST",
+                        body: {
+                            title: task.title,
+                            description: task.description,
+                            type: task.type,
+                            priority: task.priority,
+                            status: "TODO",
+                            assigneeId: "",
+                            due_date: dueDate,
+                        },
+                    })
+                )
+            );
 
-            toast.success("AI tasks added");
-        } catch (error) {
-            toast.error(error.message);
-        }
+            const failed = results.filter((r) => r.status === "rejected").length;
+            if (failed) toast.error(`${failed} AI task(s) could not be added`);
+            else toast.success("AI tasks added");
 
-        try {
             await dispatch(loadWorkspaces());
         } catch (error) {
             toast.error(error.message);
@@ -94,40 +98,45 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         if (!currentWorkspace || isSubmitting) return;
 
         setIsSubmitting(true);
+        setIsDialogOpen(false); // close immediately
+        const toastId = toast.loading("Creating project...");
 
         const workspaceId = currentWorkspace.id;
         const oldIds = new Set((currentWorkspace.projects || []).map((p) => p.id));
+        let created;
 
-        try {
-            const ok = await runAction(
-                dispatch,
-                () =>
-                    api(`/workspaces/${workspaceId}/projects`, {
-                        method: "POST",
-                        body: {
-                            ...formData,
-                            start_date: formData.start_date || null,
-                            end_date: formData.end_date || null,
-                        },
-                    }),
-                "Project created"
-            );
+        const ok = await runAction(
+            dispatch,
+            async () => {
+                created = await api(`/workspaces/${workspaceId}/projects`, {
+                    method: "POST",
+                    body: {
+                        ...formData,
+                        start_date: formData.start_date || null,
+                        end_date: formData.end_date || null,
+                    },
+                });
+            },
+            "Project created"
+        );
 
-            if (ok) {
-                if (aiTasks.length > 0) await saveAiTasks(workspaceId, oldIds, formData.name);
+        toast.dismiss(toastId);
 
-                setFormData(emptyForm);
-                setIdea("");
-                setAiTasks([]);
-                setIsDialogOpen(false);
+        if (ok) {
+            if (aiTasks.length > 0) {
+                await saveAiTasks(created?.id, workspaceId, oldIds, formData.name);
             }
-        } finally {
-            setIsSubmitting(false);
+            setFormData(emptyForm);
+            setIdea("");
+            setAiTasks([]);
+        } else {
+            setIsDialogOpen(true); // reopen so nothing is lost
         }
+
+        setIsSubmitting(false);
     };
 
     const removeTeamMember = (email) => {
