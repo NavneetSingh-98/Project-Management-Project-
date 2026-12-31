@@ -6,17 +6,20 @@ import {
     useEffect,
     useState,
 } from "react";
+
 import {
     Routes,
     Route,
     useLocation,
 } from "react-router-dom";
+
 import { useDispatch, useSelector } from "react-redux";
 import toast, { Toaster } from "react-hot-toast";
 
 import Layout from "./pages/Layout";
 import AuthPage from "./pages/AuthPage";
 
+// API
 import {
     api,
     getToken,
@@ -24,6 +27,7 @@ import {
     loadWorkspaces,
 } from "./api";
 
+// Redux
 import {
     setUser,
     setLoading,
@@ -37,6 +41,7 @@ import useLiveUpdates from "./useLiveUpdates";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Projects = lazy(() => import("./pages/Projects"));
 const Team = lazy(() => import("./pages/Team"));
+const Inbox = lazy(() => import("./pages/Inbox"));
 const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
 const TaskDetails = lazy(() => import("./pages/TaskDetails"));
 const CelebrationTest = lazy(() => import("./pages/CelebrationTest"));
@@ -56,9 +61,12 @@ const AnimatedAppRoutes = () => {
     return (
         <Routes location={location}>
             <Route path="/" element={<Layout />}>
+
                 <Route index element={page(<Dashboard />)} />
 
                 <Route path="team" element={page(<Team />)} />
+
+                <Route path="inbox" element={page(<Inbox />)} />
 
                 <Route path="projects" element={page(<Projects />)} />
 
@@ -81,6 +89,7 @@ const AnimatedAppRoutes = () => {
                     path="celebration-test"
                     element={page(<CelebrationTest />)}
                 />
+
             </Route>
         </Routes>
     );
@@ -171,7 +180,7 @@ const App = () => {
 
     let content;
 
-    // Authentication loading screen - UNCHANGED
+    // Authentication loading screen - unchanged
     if (loading) {
         content = (
             <div
