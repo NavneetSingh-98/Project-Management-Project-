@@ -1,7 +1,8 @@
 
 import { useEffect, useRef, useState } from 'react'
-import WorkspaceDialog from './WorkspaceDialog'
 import { NavLink } from 'react-router-dom'
+
+import WorkspaceDialog from './WorkspaceDialog'
 import MyTasksSidebar from './MyTasksSidebar'
 import ProjectSidebar from './ProjectsSidebar'
 import WorkspaceDropdown from './WorkspaceDropdown'
@@ -15,7 +16,6 @@ import {
 } from 'lucide-react'
 
 const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
-
     const menuItems = [
         { name: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
         { name: 'Projects', href: '/projects', icon: FolderOpenIcon },
@@ -45,7 +45,6 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
 
     return (
         <>
-            {/* Dims the page behind the open sidebar (mobile only) */}
             <div
                 aria-hidden="true"
                 className={`sm:hidden fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 ${
@@ -70,25 +69,30 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
                 <div className="flex-1 overflow-y-scroll no-scrollbar flex flex-col">
                     <div>
                         <div className="p-4">
-                            {menuItems.map((item) => (
-                                <NavLink
-                                    to={item.href}
-                                    key={item.name}
-                                    onClick={() => setIsSidebarOpen(false)}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-3 py-2 px-4 text-gray-800 dark:text-zinc-100 cursor-pointer rounded transition-all ${
-                                            isActive
-                                                ? 'bg-gray-100 dark:bg-zinc-900 dark:bg-gradient-to-br dark:from-zinc-800 dark:to-zinc-800/50 dark:ring-zinc-800'
-                                                : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60'
-                                        }`
-                                    }
-                                >
-                                    <item.icon size={16} />
-                                    <p className="text-sm truncate">
-                                        {item.name}
-                                    </p>
-                                </NavLink>
-                            ))}
+                            {menuItems.map((item) => {
+                                const Icon = item.icon
+
+                                return (
+                                    <NavLink
+                                        to={item.href}
+                                        key={item.name}
+                                        onClick={() => setIsSidebarOpen(false)}
+                                        className={({ isActive }) =>
+                                            `flex items-center gap-3 py-2 px-4 text-gray-800 dark:text-zinc-100 cursor-pointer rounded transition-colors ${
+                                                isActive
+                                                    ? 'bg-gray-100 dark:bg-zinc-900 dark:bg-gradient-to-br dark:from-zinc-800 dark:to-zinc-800/50 dark:ring-zinc-800'
+                                                    : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60'
+                                            }`
+                                        }
+                                    >
+                                        <Icon size={16} />
+
+                                        <p className="text-sm truncate">
+                                            {item.name}
+                                        </p>
+                                    </NavLink>
+                                )
+                            })}
 
                             <button
                                 onClick={() => setShowSettings(true)}

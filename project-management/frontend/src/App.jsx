@@ -44,6 +44,8 @@ const TaskDetails = lazy(() => import("./pages/TaskDetails"));
 const CelebrationTest = lazy(() => import("./pages/CelebrationTest"));
 const WorkloadBalancer = lazy(() => import("./components/WorkloadBalancer"));
 
+// Empty Suspense fallback.
+// Navigation loading is handled separately by Sidebar.
 const page = (element) => (
     <Suspense fallback={<div className="min-h-[70vh] w-full" />}>
         {element}
@@ -57,8 +59,16 @@ const AnimatedAppRoutes = () => {
         <Routes location={location}>
             <Route path="/" element={<Layout />}>
                 <Route index element={page(<Dashboard />)} />
-                <Route path="team" element={page(<Team />)} />
-                <Route path="projects" element={page(<Projects />)} />
+
+                <Route
+                    path="team"
+                    element={page(<Team />)}
+                />
+
+                <Route
+                    path="projects"
+                    element={page(<Projects />)}
+                />
 
                 <Route
                     path="projectsDetail"
@@ -84,6 +94,7 @@ const AnimatedAppRoutes = () => {
     );
 };
 
+// Handle reset and invitation tokens
 const params = new URLSearchParams(window.location.search);
 const initialResetToken = params.get("reset");
 
@@ -168,6 +179,7 @@ const App = () => {
     let content;
 
     if (loading) {
+        // Original authentication loading animation
         content = (
             <div
                 role="status"
