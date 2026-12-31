@@ -20,6 +20,7 @@ public class Project {
     public LocalDate endDate;
     public String teamLead;
     public Set<String> memberIds = new LinkedHashSet<>();
+    public Set<String> favoritedBy = new LinkedHashSet<>();
     public int progress;
     public Instant createdAt = Instant.now();
     public Instant updatedAt = Instant.now();

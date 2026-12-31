@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
+
 import {
     Plus,
     Search,
@@ -12,22 +14,20 @@ import {
 import ProjectCard from "../components/ProjectCard";
 import CreateProjectDialog from "../components/CreateProjectDialog";
 
+import {
+    getFavoriteProjects,
+    addFavoriteProject,
+    removeFavoriteProject
+} from "../api";
+
 const selectClass =
     "px-3 py-2 rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-900 dark:text-white text-sm outline-none focus:border-blue-500 dark:[color-scheme:dark] [&>option]:bg-white dark:[&>option]:bg-zinc-900";
-
-const FAVORITES_KEY = "favoriteProjects";
 
 export default function Projects() {
 
     const projects = useSelector(
         (state) => state?.workspace?.currentWorkspace?.projects || []
     );
-
-    const user = useSelector(
-        (state) => state?.workspace?.user
-    );
-
-    const storageKey = `${FAVORITES_KEY}_${user?.id || user?._id || "guest"}`;
 
     const [filteredProjects, setFilteredProjects] = useState([]);
     const [searchParams] = useSearchParams();
@@ -38,6 +38,9 @@ export default function Projects() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     const [favorites, setFavorites] = useState([]);
+    const [favoritesLoading, setFavoritesLoading] = useState(true);
+    const [pendingFavorites, setPendingFavorites] = useState([]);
+
     const [activeTab, setActiveTab] = useState("ALL");
 
     const [filters, setFilters] = useState({
@@ -45,36 +48,122 @@ export default function Projects() {
         priority: "ALL",
     });
 
-    // Sync URL search query
+    // ==========================================
+    // SYNC URL SEARCH QUERY
+    // ==========================================
+
     useEffect(() => {
         setSearchTerm(query);
     }, [query]);
 
-    // Load favorites from localStorage
-    useEffect(() => {
-        try {
-            const saved = localStorage.getItem(storageKey);
-            setFavorites(saved ? JSON.parse(saved) : []);
-        } catch (error) {
-            console.error("Unable to load favorites:", error);
-            setFavorites([]);
-        }
-    }, [storageKey]);
 
-    // Save favorites
+    // ==========================================
+    // LOAD FAVORITES FROM MONGODB
+    // ==========================================
+
     useEffect(() => {
+        let cancelled = false;
+
+        const loadFavorites = async () => {
+            try {
+                const data = await getFavoriteProjects();
+
+                if (!cancelled) {
+                    setFavorites(
+                        Array.isArray(data)
+                            ? data.map(String)
+                            : []
+                    );
+                }
+
+            } catch (error) {
+                console.error("Failed to load favorites:", error);
+
+                if (!cancelled) {
+                    toast.error("Unable to load favorite projects");
+                }
+
+            } finally {
+                if (!cancelled) {
+                    setFavoritesLoading(false);
+                }
+            }
+        };
+
+        loadFavorites();
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, []);
+
+
+    // ==========================================
+    // ADD / REMOVE FAVORITE
+    // ==========================================
+
+    const toggleFavorite = async (projectId) => {
+
+        const id = String(projectId);
+
+        if (pendingFavorites.includes(id)) return;
+
+        const wasFavorite = favorites.includes(id);
+
+        setPendingFavorites((previous) => [
+            ...previous,
+            id
+        ]);
+
+        // Optimistic UI update
+        setFavorites((previous) =>
+            wasFavorite
+                ? previous.filter((item) => item !== id)
+                : [...previous, id]
+        );
+
         try {
-            localStorage.setItem(
-                storageKey,
-                JSON.stringify(favorites)
+
+            if (wasFavorite) {
+                await removeFavoriteProject(id);
+                toast.success("Removed from favorites");
+
+            } else {
+                await addFavoriteProject(id);
+                toast.success("Added to favorites");
+            }
+
+        } catch (error) {
+
+            console.error("Favorite update failed:", error);
+
+            // Restore previous state if request fails
+            setFavorites((previous) =>
+                wasFavorite
+                    ? [...previous, id]
+                    : previous.filter((item) => item !== id)
             );
-        } catch (error) {
-            console.error("Unable to save favorites:", error);
-        }
-    }, [favorites, storageKey]);
 
-    // Filter projects
+            toast.error(
+                error.message || "Unable to update favorite"
+            );
+
+        } finally {
+
+            setPendingFavorites((previous) =>
+                previous.filter((item) => item !== id)
+            );
+        }
+    };
+
+
+    // ==========================================
+    // FILTER PROJECTS
+    // ==========================================
+
     useEffect(() => {
+
         let filtered = [...projects];
 
         // Favorites filter
@@ -120,15 +209,32 @@ export default function Projects() {
 
         setFilteredProjects(filtered);
 
-    }, [projects, searchTerm, filters, favorites, activeTab]);
+    }, [
+        projects,
+        searchTerm,
+        filters,
+        favorites,
+        activeTab
+    ]);
+
+
+    // ==========================================
+    // CLEAR FILTERS
+    // ==========================================
 
     const clearFilters = () => {
         setSearchTerm("");
+
         setFilters({
             status: "ALL",
             priority: "ALL",
         });
     };
+
+
+    // ==========================================
+    // UI
+    // ==========================================
 
     return (
         <div className="w-full min-w-0 space-y-6 max-w-6xl mx-auto">
@@ -158,7 +264,9 @@ export default function Projects() {
                     isDialogOpen={isDialogOpen}
                     setIsDialogOpen={setIsDialogOpen}
                 />
+
             </div>
+
 
             {/* All Projects / Favorites */}
             <div className="flex items-center gap-2 border-b border-gray-200 dark:border-zinc-800">
@@ -172,11 +280,14 @@ export default function Projects() {
                     }`}
                 >
                     <FolderOpen size={16} />
+
                     All Projects
+
                     <span className="text-xs">
                         ({projects.length})
                     </span>
                 </button>
+
 
                 <button
                     onClick={() => setActiveTab("FAVORITES")}
@@ -194,19 +305,22 @@ export default function Projects() {
                                 : ""
                         }
                     />
+
                     Favorites
+
                     <span className="text-xs">
-                        ({projects.filter(p =>
-                            favorites.includes(String(p.id))
-                        ).length})
+                        ({favorites.length})
                     </span>
                 </button>
+
             </div>
+
 
             {/* Search and Filters */}
             <div className="flex flex-col md:flex-row flex-wrap gap-3">
 
                 <div className="relative w-full md:flex-1 md:min-w-[220px] md:max-w-sm">
+
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-zinc-400 w-4 h-4" />
 
                     <input
@@ -215,7 +329,9 @@ export default function Projects() {
                         className="w-full pl-10 text-sm pr-4 py-2 rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-400 focus:border-blue-500 outline-none"
                         placeholder="Search projects..."
                     />
+
                 </div>
+
 
                 <select
                     value={filters.status}
@@ -235,6 +351,7 @@ export default function Projects() {
                     <option value="CANCELLED">Cancelled</option>
                 </select>
 
+
                 <select
                     value={filters.priority}
                     onChange={(e) =>
@@ -251,38 +368,56 @@ export default function Projects() {
                     <option value="LOW">Low</option>
                 </select>
 
-                {(searchTerm || filters.status !== "ALL" ||
+
+                {(searchTerm ||
+                    filters.status !== "ALL" ||
                     filters.priority !== "ALL") && (
+
                     <button
                         onClick={clearFilters}
                         className="text-sm text-blue-600 dark:text-blue-400 hover:underline px-2"
                     >
                         Clear filters
                     </button>
+
                 )}
+
             </div>
+
 
             {/* Project Count */}
             <div className="flex items-center justify-between">
+
                 <p className="text-sm text-gray-500 dark:text-zinc-400">
                     Showing {filteredProjects.length} projects
                 </p>
+
             </div>
+
 
             {/* Projects Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
 
-                {filteredProjects.length === 0 ? (
+                {favoritesLoading ? (
+
+                    <div className="col-span-full text-center py-12 text-gray-500">
+                        Loading favorites...
+                    </div>
+
+                ) : filteredProjects.length === 0 ? (
 
                     <div className="col-span-full text-center py-12 sm:py-16">
 
                         <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 bg-gray-200 dark:bg-zinc-800 rounded-full flex items-center justify-center">
+
                             {activeTab === "FAVORITES" ? (
                                 <Star className="w-10 h-10 text-amber-400" />
                             ) : (
                                 <FolderOpen className="w-12 h-12 text-gray-400 dark:text-zinc-500" />
                             )}
+
                         </div>
+
 
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
                             {activeTab === "FAVORITES"
@@ -290,13 +425,16 @@ export default function Projects() {
                                 : "No projects found"}
                         </h3>
 
+
                         <p className="text-gray-500 dark:text-zinc-400 mb-6 text-sm">
                             {activeTab === "FAVORITES"
                                 ? "Click the star icon on a project to add it to favorites."
                                 : "Try changing your search or filters."}
                         </p>
 
+
                         {activeTab === "ALL" && (
+
                             <button
                                 onClick={() => setIsDialogOpen(true)}
                                 className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded mx-auto text-sm"
@@ -304,20 +442,29 @@ export default function Projects() {
                                 <Plus className="size-4" />
                                 Create Project
                             </button>
+
                         )}
+
                     </div>
 
                 ) : (
 
                     filteredProjects.map((project) => (
+
                         <ProjectCard
                             key={project.id}
                             project={project}
+                            isFavorite={favorites.includes(String(project.id))}
+                            isFavoriteUpdating={pendingFavorites.includes(String(project.id))}
+                            onToggleFavorite={toggleFavorite}
                         />
+
                     ))
 
                 )}
+
             </div>
+
         </div>
     );
 }
