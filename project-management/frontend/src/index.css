@@ -293,6 +293,54 @@ button:disabled {
 }
 
 /* ----------------------------------
+   PAGE TRANSITION
+   Keep wrapper free from opacity/transform
+   to protect nested dialogs and backdrops.
+---------------------------------- */
+
+.page-transition {
+    width: 100%;
+    min-width: 0;
+}
+
+/* ----------------------------------
+   MOBILE PERFORMANCE
+---------------------------------- */
+
+@media (max-width: 767px) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    /* Remove unnecessary hover effects on touch devices */
+    .lift:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* Reduce interaction animation cost */
+    button,
+    [role="button"],
+    a {
+        transition:
+            background-color 0.12s ease,
+            color 0.12s ease,
+            border-color 0.12s ease;
+    }
+
+    button:active:not(:disabled),
+    [role="button"]:active,
+    a:active {
+        transform: none;
+    }
+
+    /* Reduce decorative animation workload */
+    .stagger > * {
+        animation: none;
+    }
+}
+
+/* ----------------------------------
    ACCESSIBILITY
 ---------------------------------- */
 
@@ -332,54 +380,16 @@ button:disabled {
 
 
 
+/* Smooth entrance when navigating between sidebar pages */
+.page-transition > :first-child {
+    animation: pageSlideUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+}
 
-/* ----------------------------------
-   SMOOTH SIDEBAR PAGE TRANSITIONS
----------------------------------- */
-
-@keyframes smooth-page-enter {
+@keyframes pageSlideUp {
     from {
         opacity: 0;
-        transform: translateY(4px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.page-transition {
-    width: 100%;
-    min-width: 0;
-    animation: smooth-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-    .page-transition {
-        animation: none !important;
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* Premium smooth page switching */
-
-@keyframes page-enter {
-    from {
-        opacity: 0;
-        transform: translate3d(0, 8px, 0);
+        transform: translate3d(0, 16px, 0);
     }
 
     to {
@@ -388,92 +398,16 @@ button:disabled {
     }
 }
 
-.page-transition {
-    width: 100%;
-    min-width: 0;
-    animation: page-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Lighter animation on mobile */
+@media (max-width: 767px) {
+    .page-transition > :first-child {
+        animation-duration: 300ms;
+    }
 }
 
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
-    .page-transition {
-        animation: none !important;
-    }
-}
-
-
-.page-transition {
-    animation: page-fade 120ms ease-out;
-}
-
-@keyframes page-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* Smooth page entrance animation - bottom to top
-
-.page-transition {
-    animation: pageEnterUp 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
-}
-
-@keyframes pageEnterUp {
-    from {
-        opacity: 0;
-        transform: translateY(22px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .page-transition {
-        animation: none;
-        will-change: auto;
-    }
-} */
-
-
-
-
-
-
-
-
-
-/* Smooth page entrance - bottom to top */
-
-.page-transition {
-    animation: pageEnterUp 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes pageEnterUp {
-    from {
-        margin-top: 22px;
-    }
-
-    to {
-        margin-top: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .page-transition {
+    .page-transition > :first-child {
         animation: none;
     }
 }

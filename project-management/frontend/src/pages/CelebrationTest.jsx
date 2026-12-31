@@ -2,7 +2,7 @@
 import { useState } from "react";
 import MilestoneCelebration from "../components/MilestoneCelebration";
 
-const CelebrationTest = () => {
+export default function CelebrationTest() {
     const [showCelebration, setShowCelebration] = useState(false);
 
     return (
@@ -21,6 +21,4 @@ const CelebrationTest = () => {
             />
         </div>
     );
-};
-
-export default CelebrationTest;
+}
