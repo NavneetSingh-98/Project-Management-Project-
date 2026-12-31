@@ -399,3 +399,13 @@ button:disabled {
         animation: none !important;
     }
 }
+
+
+.page-transition {
+    animation: page-fade 120ms ease-out;
+}
+
+@keyframes page-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
