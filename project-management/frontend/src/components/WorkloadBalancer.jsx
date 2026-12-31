@@ -24,6 +24,9 @@ import {
 
 import { api, loadWorkspaces } from "../api";
 
+// Cache dashboard data between page navigations.
+const workloadDashboardCache = new Map();
+
 const notifySuccess = (message) => {
     toast.success(message, {
         duration: 4000,
@@ -106,8 +109,14 @@ const WorkloadBalancer = () => {
 
     const workspaceId = workspace?.id || workspace?._id;
 
-    const [dashboard, setDashboard] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [dashboard, setDashboard] = useState(
+        () => workloadDashboardCache.get(workspaceId) || null
+    );
+
+    const [loading, setLoading] = useState(
+        () => !workloadDashboardCache.has(workspaceId)
+    );
+
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
 
@@ -118,9 +127,10 @@ const WorkloadBalancer = () => {
     const [assigning, setAssigning] = useState(false);
     const [selectedAssignee, setSelectedAssignee] = useState("");
 
-    // Selected team member task details
     const [selectedMember, setSelectedMember] = useState(null);
 
+    // Load dashboard without showing the full-page spinner
+    // when cached data is already available.
     const loadDashboard = useCallback(
         async (showRefresh = false) => {
             if (!workspaceId) {
@@ -130,8 +140,18 @@ const WorkloadBalancer = () => {
                 return;
             }
 
-            if (showRefresh) setRefreshing(true);
-            else setLoading(true);
+            const cachedData = workloadDashboardCache.get(workspaceId);
+
+            if (cachedData) {
+                setDashboard(cachedData);
+                setLoading(false);
+            } else {
+                setLoading(true);
+            }
+
+            if (showRefresh) {
+                setRefreshing(true);
+            }
 
             setError("");
 
@@ -140,11 +160,11 @@ const WorkloadBalancer = () => {
                     `/workload/workspace/${workspaceId}`
                 );
 
+                workloadDashboardCache.set(workspaceId, data);
                 setDashboard(data);
             } catch (err) {
                 setError(
-                    err.message ||
-                    "Unable to load workload information."
+                    err.message || "Unable to load workload information."
                 );
             } finally {
                 setLoading(false);
@@ -176,7 +196,6 @@ const WorkloadBalancer = () => {
 
     const members = dashboard?.members || [];
 
-    // Tasks belonging to the selected member.
     const selectedMemberTasks = useMemo(() => {
         if (!selectedMember) return [];
 
@@ -185,8 +204,7 @@ const WorkloadBalancer = () => {
 
             return (
                 assigneeId != null &&
-                String(assigneeId) ===
-                    String(selectedMember.userId)
+                String(assigneeId) === String(selectedMember.userId)
             );
         });
     }, [tasks, selectedMember]);
@@ -290,10 +308,12 @@ const WorkloadBalancer = () => {
                 body: { assigneeId: selectedAssignee },
             });
 
-            // Reload both together, without spinning the Refresh icon
             await Promise.all([
                 dispatch(loadWorkspaces()),
-                api(`/workload/workspace/${workspaceId}`).then(setDashboard),
+                api(`/workload/workspace/${workspaceId}`).then((data) => {
+                    workloadDashboardCache.set(workspaceId, data);
+                    setDashboard(data);
+                }),
             ]);
 
             setSelectedTask(null);
@@ -369,8 +389,8 @@ const WorkloadBalancer = () => {
     const mutedClass =
         "text-gray-600 dark:text-zinc-400";
 
-    // Main page loading spinner — matches App.jsx
-    if (loading) {
+    // Full-page loading only when no cached data exists.
+    if (loading && !dashboard) {
         return (
             <div
                 role="status"
@@ -517,9 +537,7 @@ const WorkloadBalancer = () => {
                 <div className={`xl:col-span-2 min-w-0 p-4 sm:p-5 ${cardClass}`}>
                     <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
-                            <h2 className={headingClass}>
-                                Team workload
-                            </h2>
+                            <h2 className={headingClass}>Team workload</h2>
                             <p className={`text-xs mt-1 ${mutedClass}`}>
                                 Current workload distribution
                             </p>
@@ -671,9 +689,7 @@ const WorkloadBalancer = () => {
             {/* Team workload details */}
             <div className={`${cardClass} min-w-0 overflow-hidden`}>
                 <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800">
-                    <h2 className={headingClass}>
-                        Team workload details
-                    </h2>
+                    <h2 className={headingClass}>Team workload details</h2>
                     <p className={`text-xs mt-1 ${mutedClass}`}>
                         Click a team member to see their assigned tasks.
                     </p>
@@ -734,15 +750,12 @@ const WorkloadBalancer = () => {
                                         <td className="text-center px-4 py-4 text-gray-700 dark:text-zinc-300">
                                             {member.totalTasks || 0}
                                         </td>
-
                                         <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">
                                             {member.todoTasks || 0}
                                         </td>
-
                                         <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">
                                             {member.inProgressTasks || 0}
                                         </td>
-
                                         <td className="text-center px-4 py-4 text-gray-600 dark:text-zinc-400">
                                             {member.completedTasks || 0}
                                         </td>
@@ -766,9 +779,7 @@ const WorkloadBalancer = () => {
             <div className={`${cardClass} min-w-0 overflow-hidden`}>
                 <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="min-w-0">
-                        <h2 className={headingClass}>
-                            Smart task assignment
-                        </h2>
+                        <h2 className={headingClass}>Smart task assignment</h2>
                         <p className={`text-xs mt-1 ${mutedClass}`}>
                             Find available team members for active tasks.
                         </p>
@@ -816,18 +827,15 @@ const WorkloadBalancer = () => {
 
                                         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs ${mutedClass}`}>
                                             <span>{task.projectName}</span>
-
                                             <span className="flex items-center gap-1">
                                                 <UserRound size={12} />
                                                 {assignee}
                                             </span>
-
                                             {task.priority && (
                                                 <span>
                                                     Priority: {task.priority}
                                                 </span>
                                             )}
-
                                             {task.due_date && (
                                                 <span className="flex items-center gap-1">
                                                     <Clock size={12} />
@@ -863,11 +871,9 @@ const WorkloadBalancer = () => {
                 >
                     <div className="w-full max-w-2xl max-h-[90dvh] overflow-hidden bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col">
 
-                        {/* Modal header */}
                         <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-zinc-800 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
                                 <Avatar member={selectedMember} />
-
                                 <div className="min-w-0">
                                     <h2 className="font-semibold text-gray-900 dark:text-white truncate">
                                         {selectedMember.name || "Team member"}
@@ -887,7 +893,6 @@ const WorkloadBalancer = () => {
                             </button>
                         </div>
 
-                        {/* Member task statistics */}
                         <div className="grid grid-cols-3 gap-2 p-4 border-b border-gray-100 dark:border-zinc-800">
                             <div className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3">
                                 <p className="text-xl font-semibold text-gray-900 dark:text-white">
@@ -923,13 +928,11 @@ const WorkloadBalancer = () => {
                             </div>
                         </div>
 
-                        {/* Assigned tasks */}
                         <div className="p-4 sm:p-5 overflow-y-auto flex-1">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                     Assigned Tasks
                                 </h3>
-
                                 <span className="text-xs text-gray-500 dark:text-zinc-400">
                                     {selectedMemberTasks.length} tasks
                                 </span>
@@ -941,11 +944,9 @@ const WorkloadBalancer = () => {
                                         size={32}
                                         className="mx-auto text-gray-300 dark:text-zinc-600 mb-3"
                                     />
-
                                     <p className="text-sm font-medium text-gray-700 dark:text-zinc-300">
                                         No tasks assigned
                                     </p>
-
                                     <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
                                         This member currently has no assigned tasks in this workspace.
                                     </p>
@@ -975,7 +976,6 @@ const WorkloadBalancer = () => {
                                                         <h4 className="text-sm font-medium text-gray-900 dark:text-zinc-100 break-words">
                                                             {task.title || "Untitled task"}
                                                         </h4>
-
                                                         <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
                                                             {task.projectName}
                                                         </p>
@@ -1001,7 +1001,6 @@ const WorkloadBalancer = () => {
                                                                 Priority: {task.priority}
                                                             </span>
                                                         )}
-
                                                         {(task.due_date || task.dueDate) && (
                                                             <span className="flex items-center gap-1">
                                                                 <Clock size={12} />
@@ -1024,7 +1023,6 @@ const WorkloadBalancer = () => {
                             )}
                         </div>
 
-                        {/* Modal footer */}
                         <div className="p-4 border-t border-gray-100 dark:border-zinc-800 flex justify-end">
                             <button
                                 onClick={closeMemberTasks}
@@ -1102,7 +1100,6 @@ const WorkloadBalancer = () => {
                                                         <p className="text-sm font-medium text-gray-800 dark:text-zinc-200">
                                                             {member.name || "Team member"}
                                                         </p>
-
                                                         {index === 0 && (
                                                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300">
                                                                 Best match
@@ -1113,7 +1110,6 @@ const WorkloadBalancer = () => {
                                                     <p className="text-xs text-gray-600 dark:text-zinc-400 mt-1 break-words">
                                                         {member.reason || "Available workload capacity"}
                                                     </p>
-
                                                     <p className="text-xs text-gray-400 dark:text-zinc-500 mt-1">
                                                         {member.activeTasks || 0} active tasks · {member.workloadPercentage || 0}% workload
                                                     </p>

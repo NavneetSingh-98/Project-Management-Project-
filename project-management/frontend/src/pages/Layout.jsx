@@ -1,21 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
-import { useDispatch } from 'react-redux'
+
 import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Sidebar from '../components/Sidebar'
-import { fetchFavorites } from '../features/favoritesSlice'
+
 
 
 const Layout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false)
     const scrollRef = useRef(null)
     const { pathname, search } = useLocation()
-    const dispatch = useDispatch()
+ 
 
-    // Load favorite projects from MongoDB
-    useEffect(() => {
-        dispatch(fetchFavorites())
-    }, [dispatch])
+ 
 
     // Every time you open a new page, start from the top
     useEffect(() => {

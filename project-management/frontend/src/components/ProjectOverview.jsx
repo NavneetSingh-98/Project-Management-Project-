@@ -1,16 +1,15 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     ArrowRight,
     Calendar,
     UsersIcon,
-    FolderOpen,
-    Star
+    FolderOpen
 } from "lucide-react";
 import { format } from "date-fns";
 import { useSelector } from "react-redux";
 import CreateProjectDialog from "./CreateProjectDialog";
-import { useFavorites } from "./useFavorites";
 
 const ProjectOverview = () => {
     const statusColors = {
@@ -33,34 +32,10 @@ const ProjectOverview = () => {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [projects, setProjects] = useState([]);
-    const { favorites, toggleFavorite: toggle } = useFavorites();
-    const [showFavorites, setShowFavorites] = useState(false);
 
     useEffect(() => {
         setProjects(currentWorkspace?.projects || []);
     }, [currentWorkspace]);
-
-    const isFavorite = (projectId) =>
-        favorites.includes(String(projectId));
-
-    const toggleFavorite = (e, projectId) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        toggle(projectId);
-    };
-
-    const favoriteProjects = projects.filter((project) =>
-        isFavorite(project.id)
-    );
-
-    const displayedProjects = showFavorites
-        ? favoriteProjects
-        : projects;
-
-    const sortedProjects = [...displayedProjects].sort((a, b) => {
-        return Number(isFavorite(b.id)) - Number(isFavorite(a.id));
-    });
 
     if (!currentWorkspace) return null;
 
@@ -74,79 +49,56 @@ const ProjectOverview = () => {
                     <h2 className="text-md text-zinc-800 dark:text-zinc-300">
                         Project Overview
                     </h2>
+
                     <p className="text-xs text-zinc-500 mt-1">
-                        {favoriteProjects.length} favorite projects
+                        {projects.length} total projects
                     </p>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3">
+                <Link
+                    to="/projects"
+                    className="text-sm text-zinc-600 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300 flex items-center whitespace-nowrap"
+                >
+                    View all
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
 
-                    <button
-                        type="button"
-                        onClick={() => setShowFavorites(!showFavorites)}
-                        className={`text-xs px-3 py-2 rounded-md border transition ${
-                            showFavorites
-                                ? "bg-amber-100 border-amber-300 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400"
-                                : "border-zinc-200 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
-                        }`}
-                    >
-                        <Star size={13} className="inline mr-1" />
-                        {showFavorites ? "All Projects" : "Favorites"}
-                    </button>
-
-                    <Link
-                        to="/projects"
-                        className="text-sm text-zinc-600 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300 flex items-center whitespace-nowrap"
-                    >
-                        View all
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                    </Link>
-                </div>
             </div>
 
             {/* Project List */}
             <div>
-                {sortedProjects.length === 0 ? (
+                {projects.length === 0 ? (
                     <div className="p-8 sm:p-12 text-center">
 
                         <div className="w-16 h-16 mx-auto mb-4 bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-500 rounded-full flex items-center justify-center">
-                            {showFavorites ? (
-                                <Star size={30} />
-                            ) : (
-                                <FolderOpen size={32} />
-                            )}
+                            <FolderOpen size={32} />
                         </div>
 
                         <p className="text-zinc-700 dark:text-zinc-300">
-                            {showFavorites
-                                ? "No favorite projects yet"
-                                : "No projects yet"}
+                            No projects yet
                         </p>
 
                         <p className="text-sm text-zinc-500 mt-1">
-                            {showFavorites
-                                ? "Click the star on a project to add it to favorites."
-                                : "Create your first project to get started."}
+                            Create your first project to get started.
                         </p>
 
-                        {!showFavorites && (
-                            <button
-                                onClick={() => setIsDialogOpen(true)}
-                                className="mt-4 px-4 py-2 text-sm bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded hover:opacity-90 transition"
-                            >
-                                Create your First Project
-                            </button>
-                        )}
+                        <button
+                            onClick={() => setIsDialogOpen(true)}
+                            className="mt-4 px-4 py-2 text-sm bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded hover:opacity-90 transition"
+                        >
+                            Create your First Project
+                        </button>
 
                         <CreateProjectDialog
                             isDialogOpen={isDialogOpen}
                             setIsDialogOpen={setIsDialogOpen}
                         />
+
                     </div>
                 ) : (
                     <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
 
-                        {sortedProjects.slice(0, 5).map((project) => (
+                        {projects.slice(0, 5).map((project) => (
                             <Link
                                 key={project.id}
                                 to={`/projectsDetail?id=${project.id}&tab=tasks`}
@@ -166,35 +118,6 @@ const ProjectOverview = () => {
 
                                     <div className="flex items-center gap-2 shrink-0">
 
-                                        {/* Favorite Button */}
-                                        <button
-                                            type="button"
-                                            title={
-                                                isFavorite(project.id)
-                                                    ? "Remove from favorites"
-                                                    : "Add to favorites"
-                                            }
-                                            aria-label={
-                                                isFavorite(project.id)
-                                                    ? "Remove from favorites"
-                                                    : "Add to favorites"
-                                            }
-                                            aria-pressed={isFavorite(project.id)}
-                                            onClick={(e) =>
-                                                toggleFavorite(e, project.id)
-                                            }
-                                            className="p-2 rounded-full hover:bg-amber-100 dark:hover:bg-amber-500/10 transition"
-                                        >
-                                            <Star
-                                                size={17}
-                                                className={
-                                                    isFavorite(project.id)
-                                                        ? "fill-amber-400 text-amber-500"
-                                                        : "text-zinc-400 hover:text-amber-500"
-                                                }
-                                            />
-                                        </button>
-
                                         <span className={`text-xs px-2 py-1 rounded whitespace-nowrap ${
                                             statusColors[project.status] || statusColors.PLANNING
                                         }`}>
@@ -208,6 +131,7 @@ const ProjectOverview = () => {
                                                 priorityColors[project.priority] || priorityColors.MEDIUM
                                             }`}
                                         />
+
                                     </div>
                                 </div>
 
@@ -230,6 +154,7 @@ const ProjectOverview = () => {
                                             )}
                                         </div>
                                     )}
+
                                 </div>
 
                                 {/* Progress */}
@@ -253,11 +178,19 @@ const ProjectOverview = () => {
                                         />
                                     </div>
                                 </div>
+
                             </Link>
                         ))}
+
                     </div>
                 )}
             </div>
+
+            <CreateProjectDialog
+                isDialogOpen={isDialogOpen}
+                setIsDialogOpen={setIsDialogOpen}
+            />
+
         </div>
     );
 };

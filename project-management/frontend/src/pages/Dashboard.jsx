@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import { Plus, Settings2 } from "lucide-react";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useSelector } from "react-redux";
 
 import StatsGrid from "../components/StatsGrid";
@@ -7,18 +8,8 @@ import ProjectOverview from "../components/ProjectOverview";
 import RecentActivity from "../components/RecentActivity";
 import TasksCard from "../components/TasksCard";
 import CreateProjectDialog from "../components/CreateProjectDialog";
-import CustomizeDashboard from "../components/CustomizeDashboard";
 import MilestoneDashboard from "../components/MilestoneDashboard";
 import RecentlyViewedProjects from "../components/RecentlyViewedProjects";
-
-// This order is also the mobile order
-const defaultWidgets = [
-    { id: "stats", label: "Statistics Grid", visible: true },
-    { id: "tasks", label: "My Tasks", visible: true },
-    { id: "milestones", label: "Milestone Overview", visible: true },
-    { id: "overview", label: "Project Overview", visible: true },
-    { id: "activity", label: "Recent Activity", visible: true },
-];
 
 const Dashboard = () => {
     const user = useSelector((state) => state.workspace.user);
@@ -28,96 +19,8 @@ const Dashboard = () => {
     );
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
 
-    const [preferences, setPreferences] = useState(defaultWidgets);
-
-    // Load saved frontend preferences
-    useEffect(() => {
-        try {
-            const saved = localStorage.getItem(
-                `dashboardPreferences_v2_${user?.id || user?._id}`
-            );
-
-            if (saved) {
-                const parsed = JSON.parse(saved);
-
-                if (Array.isArray(parsed)) {
-                    const merged = [
-                        ...parsed.filter((item) =>
-                            defaultWidgets.some(
-                                (widget) => widget.id === item.id
-                            )
-                        ),
-                        ...defaultWidgets.filter(
-                            (widget) =>
-                                !parsed.some(
-                                    (item) => item.id === widget.id
-                                )
-                        ),
-                    ];
-
-                    setPreferences(merged);
-                } else {
-                    setPreferences(defaultWidgets);
-                }
-            } else {
-                setPreferences(defaultWidgets);
-            }
-        } catch (error) {
-            console.error(
-                "Failed to load dashboard preferences:",
-                error
-            );
-            setPreferences(defaultWidgets);
-        }
-    }, [user?.id, user?._id]);
-
-    // Save preferences
-    const handleSavePreferences = (updatedWidgets) => {
-        setPreferences(updatedWidgets);
-
-        try {
-            localStorage.setItem(
-                `dashboardPreferences_v2_${user?.id || user?._id}`,
-                JSON.stringify(updatedWidgets)
-            );
-        } catch (error) {
-            console.error(
-                "Failed to save dashboard preferences:",
-                error
-            );
-        }
-    };
-
-    // Dashboard widget components
-    const widgetComponents = {
-        stats: <StatsGrid />,
-        overview: <ProjectOverview />,
-        activity: <RecentActivity />,
-        tasks: <TasksCard currentUserId={user?.id || user?._id} />,
-        milestones: (
-            <MilestoneDashboard
-                projects={projects}
-                userId={user?.id || user?._id}
-            />
-        ),
-    };
-
-    const visibleWidgets = preferences.filter(
-        (widget) => widget.visible
-    );
-
-    const mainWidgets = visibleWidgets.filter(
-        (widget) =>
-            widget.id === "overview" ||
-            widget.id === "activity" ||
-            widget.id === "milestones"
-    );
-
-    const sideWidgets = visibleWidgets.filter(
-        (widget) => widget.id === "tasks"
-    );
+    const userId = user?.id || user?._id;
 
     return (
         <div className="w-full min-w-0 max-w-6xl mx-auto space-y-6">
@@ -136,24 +39,14 @@ const Dashboard = () => {
                 </div>
 
                 {/* Dashboard Actions */}
-                <div className="w-full lg:w-auto flex flex-col sm:flex-row gap-2">
-
-                    <button
-                        onClick={() => setIsCustomizeOpen(true)}
-                        className="flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-zinc-300 text-zinc-700 hover:bg-zinc-100 transition dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                    >
-                        <Settings2 size={16} />
-                        Customize
-                    </button>
-
+                <div className="w-full lg:w-auto">
                     <button
                         onClick={() => setIsDialogOpen(true)}
-                        className="flex items-center justify-center gap-2 px-5 py-2 text-sm rounded bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:opacity-90 transition"
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2 text-sm rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:opacity-90 transition"
                     >
                         <Plus size={16} />
                         New Project
                     </button>
-
                 </div>
 
                 <CreateProjectDialog
@@ -163,38 +56,32 @@ const Dashboard = () => {
 
             </div>
 
-            {/* Dashboard Customization Modal */}
-            <CustomizeDashboard
-                isOpen={isCustomizeOpen}
-                onClose={() => setIsCustomizeOpen(false)}
-                preferences={preferences}
-                onSave={handleSavePreferences}
-            />
+            {/* Statistics */}
+            <StatsGrid />
 
-            {/* Statistics Widget */}
-            {visibleWidgets.some((w) => w.id === "stats") && (
-                <StatsGrid />
-            )}
-
-            {/* Main Dashboard Layout: DOM order is tasks, main widgets, recently viewed */}
+            {/* Main Dashboard Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[auto_1fr] gap-6 lg:gap-8 items-start">
 
-                {/* Tasks: first on mobile, top right on desktop */}
-                {sideWidgets.length > 0 && (
-                    <div className="min-w-0 lg:col-start-3 lg:row-start-1">
-                        {widgetComponents.tasks}
-                    </div>
-                )}
+                {/* Tasks */}
+                <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+                    <TasksCard currentUserId={userId} />
+                </div>
 
                 {/* Main Column */}
                 <div className="min-w-0 space-y-6 lg:space-y-8 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
-                    {mainWidgets.map((widget) => (
-                        <div key={widget.id}>
-                            {widgetComponents[widget.id]}
-                        </div>
-                    ))}
+
+                    <ProjectOverview />
+
+                    <MilestoneDashboard
+                        projects={projects}
+                        userId={userId}
+                    />
+
+                    <RecentActivity />
+
                 </div>
 
+                {/* Recently Viewed Projects */}
                 <div className="min-w-0 lg:col-start-3 lg:row-start-2">
                     <RecentlyViewedProjects />
                 </div>
