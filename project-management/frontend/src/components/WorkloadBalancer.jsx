@@ -10,7 +10,6 @@ import {
     ArrowRight,
     CheckCircle2,
     Clock,
-    Loader2,
     RefreshCw,
     Scale,
     Search,
@@ -24,7 +23,6 @@ import {
 
 import { api, loadWorkspaces } from "../api";
 
-// Cache dashboard data between page navigations.
 const workloadDashboardCache = new Map();
 
 const notifySuccess = (message) => {
@@ -113,10 +111,6 @@ const WorkloadBalancer = () => {
         () => workloadDashboardCache.get(workspaceId) || null
     );
 
-    const [loading, setLoading] = useState(
-        () => !workloadDashboardCache.has(workspaceId)
-    );
-
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
 
@@ -129,13 +123,10 @@ const WorkloadBalancer = () => {
 
     const [selectedMember, setSelectedMember] = useState(null);
 
-    // Load dashboard without showing the full-page spinner
-    // when cached data is already available.
     const loadDashboard = useCallback(
         async (showRefresh = false) => {
             if (!workspaceId) {
                 setDashboard(null);
-                setLoading(false);
                 setRefreshing(false);
                 return;
             }
@@ -144,9 +135,6 @@ const WorkloadBalancer = () => {
 
             if (cachedData) {
                 setDashboard(cachedData);
-                setLoading(false);
-            } else {
-                setLoading(true);
             }
 
             if (showRefresh) {
@@ -167,7 +155,6 @@ const WorkloadBalancer = () => {
                     err.message || "Unable to load workload information."
                 );
             } finally {
-                setLoading(false);
                 setRefreshing(false);
             }
         },
@@ -178,7 +165,6 @@ const WorkloadBalancer = () => {
         loadDashboard();
     }, [loadDashboard]);
 
-    // Collect tasks from all workspace projects.
     const tasks = useMemo(() => {
         const projects = workspace?.projects || [];
 
@@ -389,23 +375,6 @@ const WorkloadBalancer = () => {
     const mutedClass =
         "text-gray-600 dark:text-zinc-400";
 
-    // Full-page loading only when no cached data exists.
-    if (loading && !dashboard) {
-        return (
-            <div
-                role="status"
-                aria-label="Loading workload dashboard"
-                className="flex min-h-[70vh] w-full flex-col items-center justify-center gap-3"
-            >
-                <div className="size-10 animate-spin rounded-full border-4 border-blue-600/30 border-t-blue-600" />
-
-                <p className="text-sm text-gray-500 dark:text-zinc-400">
-                    Loading workload dashboard...
-                </p>
-            </div>
-        );
-    }
-
     if (!workspaceId) {
         return (
             <div className="w-full max-w-6xl mx-auto min-h-[60vh] flex flex-col items-center justify-center text-center px-5">
@@ -470,10 +439,7 @@ const WorkloadBalancer = () => {
                         disabled={refreshing}
                         className="flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-zinc-300 text-zinc-700 hover:bg-zinc-100 transition dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 disabled:opacity-60"
                     >
-                        <RefreshCw
-                            size={16}
-                            className={refreshing ? "animate-spin" : ""}
-                        />
+                        <RefreshCw size={16} />
                         Refresh
                     </button>
                 </div>
@@ -1071,7 +1037,7 @@ const WorkloadBalancer = () => {
                         <div className="p-4 sm:p-5">
                             {recommendationsLoading ? (
                                 <div className="py-10 flex flex-col items-center gap-3 text-gray-500 dark:text-zinc-400">
-                                    <Loader2 className="animate-spin text-violet-500" />
+                                    <Users className="text-violet-500" size={22} />
                                     <p className="text-sm">
                                         Finding suitable team members...
                                     </p>
@@ -1153,7 +1119,7 @@ const WorkloadBalancer = () => {
                             >
                                 {assigning ? (
                                     <>
-                                        <Loader2 size={15} className="animate-spin" />
+                                        <CheckCircle2 size={15} />
                                         Assigning...
                                     </>
                                 ) : (
