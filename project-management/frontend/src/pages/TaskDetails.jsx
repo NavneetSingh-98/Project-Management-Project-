@@ -342,7 +342,7 @@ const TaskDetails = () => {
                                         {project.status?.replaceAll("_", " ")}
                                     </p>
                                 </div>
-
+     {/* For Priority  */}
                                 <div className="min-w-0 rounded-lg border border-gray-200 p-3 dark:border-zinc-800">
                                     <p className="text-[10px] text-gray-500 dark:text-zinc-500">Priority</p>
                                     <p className="mt-1 text-xs font-semibold text-gray-800 dark:text-zinc-200">
