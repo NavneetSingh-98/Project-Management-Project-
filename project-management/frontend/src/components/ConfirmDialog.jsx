@@ -1,4 +1,7 @@
 
+import { createPortal } from "react-dom";
+import { AlertTriangle, X, LoaderCircle } from "lucide-react";
+
 const ConfirmDialog = ({
     isOpen,
     title = "Confirm Delete",
@@ -9,42 +12,63 @@ const ConfirmDialog = ({
 }) => {
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 shadow-xl">
+    return createPortal(
+        <div
+            className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onMouseDown={(e) => {
+                if (e.target === e.currentTarget && !loading) {
+                    onCancel?.();
+                }
+            }}
+        >
+            <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="confirm-dialog-title"
+                aria-describedby="confirm-dialog-message"
+                className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:p-6 animate-in fade-in zoom-in-95 duration-150"
+            >
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    disabled={loading}
+                    aria-label="Close dialog"
+                    className="absolute right-4 top-4 rounded-lg p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-50 dark:hover:bg-zinc-800 dark:hover:text-white"
+                >
+                    <X size={18} />
+                </button>
 
-                <div className="flex items-center gap-3 mb-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/10">
-                        <svg
-                            className="h-5 w-5 text-red-600 dark:text-red-400"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M12 9v4m0 4h.01M10.3 3.9 2.6 17.3A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.7L13.7 3.9a2 2 0 0 0-3.4 0Z"
-                            />
-                        </svg>
+                <div className="flex items-start gap-3 pr-7">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-red-100 dark:bg-red-500/10">
+                        <AlertTriangle
+                            size={22}
+                            className="text-red-600 dark:text-red-400"
+                        />
                     </div>
 
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                        {title}
-                    </h2>
+                    <div className="min-w-0 pt-1">
+                        <h2
+                            id="confirm-dialog-title"
+                            className="break-words text-base font-semibold text-zinc-900 dark:text-white sm:text-lg"
+                        >
+                            {title}
+                        </h2>
+
+                        <p
+                            id="confirm-dialog-message"
+                            className="mt-2 break-words text-sm leading-relaxed text-zinc-500 dark:text-zinc-400"
+                        >
+                            {message}
+                        </p>
+                    </div>
                 </div>
 
-                <p className="text-sm text-gray-600 dark:text-zinc-400 mb-6">
-                    {message}
-                </p>
-
-                <div className="flex justify-end gap-3">
+                <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                     <button
                         type="button"
                         onClick={onCancel}
                         disabled={loading}
-                        className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-zinc-300 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50"
+                        className="min-h-11 w-full rounded-xl bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 sm:w-auto"
                     >
                         Cancel
                     </button>
@@ -53,13 +77,24 @@ const ConfirmDialog = ({
                         type="button"
                         onClick={onConfirm}
                         disabled={loading}
-                        className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
-                        {loading ? "Deleting..." : "Delete"}
+                        {loading ? (
+                            <>
+                                <LoaderCircle
+                                    size={17}
+                                    className="animate-spin"
+                                />
+                                Deleting...
+                            </>
+                        ) : (
+                            "Delete"
+                        )}
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

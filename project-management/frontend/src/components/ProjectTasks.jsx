@@ -322,7 +322,7 @@ const ProjectTasks = ({ tasks = [] }) => {
                 )}
 
                 {/* Delete Selected Tasks */}
-                {selectedTasks.length > 0 && (
+                {(selectedTasks.length > 0 || busy === "delete") && (
                     <button
                         type="button"
                         onClick={handleDelete}
