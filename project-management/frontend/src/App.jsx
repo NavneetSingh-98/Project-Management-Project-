@@ -19,7 +19,6 @@ import toast, { Toaster } from "react-hot-toast";
 import Layout from "./pages/Layout";
 import AuthPage from "./pages/AuthPage";
 
-// API
 import {
     api,
     getToken,
@@ -27,7 +26,6 @@ import {
     loadWorkspaces,
 } from "./api";
 
-// Redux
 import {
     setUser,
     setLoading,
@@ -41,33 +39,25 @@ import useLiveUpdates from "./useLiveUpdates";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Projects = lazy(() => import("./pages/Projects"));
 const Team = lazy(() => import("./pages/Team"));
-const Inbox = lazy(() => import("./pages/Inbox"));
 const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
 const TaskDetails = lazy(() => import("./pages/TaskDetails"));
 const CelebrationTest = lazy(() => import("./pages/CelebrationTest"));
 const WorkloadBalancer = lazy(() => import("./components/WorkloadBalancer"));
 
-// Lightweight lazy-loading fallback
 const page = (element) => (
     <Suspense fallback={<div className="min-h-[70vh] w-full" />}>
         {element}
     </Suspense>
 );
 
-// Application routes
 const AnimatedAppRoutes = () => {
     const location = useLocation();
 
     return (
         <Routes location={location}>
             <Route path="/" element={<Layout />}>
-
                 <Route index element={page(<Dashboard />)} />
-
                 <Route path="team" element={page(<Team />)} />
-
-                <Route path="inbox" element={page(<Inbox />)} />
-
                 <Route path="projects" element={page(<Projects />)} />
 
                 <Route
@@ -89,13 +79,11 @@ const AnimatedAppRoutes = () => {
                     path="celebration-test"
                     element={page(<CelebrationTest />)}
                 />
-
             </Route>
         </Routes>
     );
 };
 
-// Read tokens from emailed links once, then remove them from the URL.
 const params = new URLSearchParams(window.location.search);
 const initialResetToken = params.get("reset");
 
@@ -162,7 +150,6 @@ const App = () => {
         }
     }, [dispatch]);
 
-    // Load theme and authenticate user.
     useEffect(() => {
         dispatch(loadTheme());
 
@@ -180,7 +167,6 @@ const App = () => {
 
     let content;
 
-    // Authentication loading screen - unchanged
     if (loading) {
         content = (
             <div
