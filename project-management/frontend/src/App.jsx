@@ -1,7 +1,5 @@
-
 import {
     lazy,
-    Suspense,
     useCallback,
     useEffect,
     useState,
@@ -44,13 +42,8 @@ const TaskDetails = lazy(() => import("./pages/TaskDetails"));
 const CelebrationTest = lazy(() => import("./pages/CelebrationTest"));
 const WorkloadBalancer = lazy(() => import("./components/WorkloadBalancer"));
 
-// Empty Suspense fallback.
-// Navigation loading is handled separately by Sidebar.
-const page = (element) => (
-    <Suspense fallback={<div className="min-h-[70vh] w-full" />}>
-        {element}
-    </Suspense>
-);
+// Suspense is handled in Layout.jsx, so the animation starts after loading
+const page = (element) => element;
 
 const AnimatedAppRoutes = () => {
     const location = useLocation();

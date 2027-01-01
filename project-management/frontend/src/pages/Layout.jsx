@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, useRef } from "react";
+import { Suspense, useState, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
@@ -48,12 +48,15 @@ const Layout = () => {
                     ref={scrollRef}
                     className="flex-1 min-h-0 min-w-0 p-4 sm:p-6 xl:p-10 xl:px-16 overflow-y-auto overflow-x-hidden overscroll-contain"
                 >
-                    <div
-                        key={pathname}
-                        className="page-fade w-full min-w-0"
-                    >
-                        <Outlet />
-                    </div>
+                    {/* The animated div appears only after the page has loaded */}
+                    <Suspense fallback={null}>
+                        <div
+                            key={pathname}
+                            className="page-fade w-full min-w-0"
+                        >
+                            <Outlet />
+                        </div>
+                    </Suspense>
                 </main>
 
             </div>
