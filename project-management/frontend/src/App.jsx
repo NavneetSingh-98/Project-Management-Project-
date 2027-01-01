@@ -1,3 +1,4 @@
+
 import {
     lazy,
     useCallback,
@@ -41,8 +42,9 @@ const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
 const TaskDetails = lazy(() => import("./pages/TaskDetails"));
 const CelebrationTest = lazy(() => import("./pages/CelebrationTest"));
 const WorkloadBalancer = lazy(() => import("./components/WorkloadBalancer"));
+const AppreciationPage = lazy(() => import("./pages/AppreciationPage"));
 
-// Suspense is handled in Layout.jsx, so the animation starts after loading
+// Suspense is handled in Layout.jsx
 const page = (element) => element;
 
 const AnimatedAppRoutes = () => {
@@ -81,6 +83,11 @@ const AnimatedAppRoutes = () => {
                 <Route
                     path="celebration-test"
                     element={page(<CelebrationTest />)}
+                />
+
+                <Route
+                    path="appreciation"
+                    element={page(<AppreciationPage />)}
                 />
             </Route>
         </Routes>
@@ -172,7 +179,6 @@ const App = () => {
     let content;
 
     if (loading) {
-        // Original authentication loading animation
         content = (
             <div
                 role="status"

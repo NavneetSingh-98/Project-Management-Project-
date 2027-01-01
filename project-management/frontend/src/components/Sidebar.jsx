@@ -12,7 +12,8 @@ import {
     LayoutDashboardIcon,
     SettingsIcon,
     UsersIcon,
-    ScaleIcon
+    ScaleIcon,
+    HeartHandshakeIcon
 } from 'lucide-react'
 
 const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
@@ -21,6 +22,7 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
         { name: 'Projects', href: '/projects', icon: FolderOpenIcon },
         { name: 'Workload', href: '/workload-balancer', icon: UsersIcon },
         { name: 'Team', href: '/team', icon: ScaleIcon },
+        { name: 'Appreciation', href: '/appreciation', icon: HeartHandshakeIcon },
     ]
 
     const sidebarRef = useRef(null)
