@@ -24,7 +24,6 @@ export default function ProjectSettings({ project }) {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Delete confirmation states
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -83,7 +82,7 @@ export default function ProjectSettings({ project }) {
                 priority,
                 start_date,
                 end_date,
-                progress
+                progress,
             } = formData;
 
             await runAction(
@@ -107,7 +106,7 @@ export default function ProjectSettings({ project }) {
         }
     };
 
-    // Delete project after confirmation
+    // Delete project
     const handleDelete = async () => {
         if (isDeleting) return;
 
@@ -117,7 +116,7 @@ export default function ProjectSettings({ project }) {
             const success = await runAction(
                 dispatch,
                 () => api(`/projects/${project.id || project._id}`, {
-                    method: "DELETE"
+                    method: "DELETE",
                 }),
                 "Project deleted"
             );
@@ -142,7 +141,8 @@ export default function ProjectSettings({ project }) {
 
     return (
         <>
-            <div className="grid lg:grid-cols-2 gap-8">
+            {/* Smooth settings entrance animation */}
+            <div className="settings-page grid lg:grid-cols-2 gap-8">
 
                 {/* Project Details */}
                 <div className={cardClasses}>
@@ -288,7 +288,7 @@ export default function ProjectSettings({ project }) {
                                 onChange={(e) =>
                                     setFormData((prev) => ({
                                         ...prev,
-                                        progress: Number(e.target.value)
+                                        progress: Number(e.target.value),
                                     }))
                                 }
                                 className="w-full accent-blue-500 dark:accent-blue-400"
