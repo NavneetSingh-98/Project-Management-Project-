@@ -1,9 +1,9 @@
-
-import { useState, useEffect, useRef } from "react";
+import { useState, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import "./page-fade.css";
 
 const Layout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -12,15 +12,19 @@ const Layout = () => {
 
     const { pathname, search } = useLocation();
 
-    // Reset scroll position when navigating
-    useEffect(() => {
+    // A new page, project or task starts at the top. Changing tabs does not.
+    const params = new URLSearchParams(search);
+    const pageKey = `${pathname}|${params.get("id")}|${params.get("taskId")}`;
+
+    // Runs before the screen is painted, so there is no visible jump
+    useLayoutEffect(() => {
         const container = scrollRef.current;
 
         if (container) {
             container.scrollTop = 0;
             container.scrollLeft = 0;
         }
-    }, [pathname, search]);
+    }, [pageKey]);
 
     return (
         <div className="flex w-full max-w-full overflow-x-hidden bg-white dark:bg-zinc-950 text-gray-900 dark:text-slate-100">
@@ -46,7 +50,7 @@ const Layout = () => {
                 >
                     <div
                         key={pathname}
-                        className="page-transition w-full min-w-0"
+                        className="page-fade w-full min-w-0"
                     >
                         <Outlet />
                     </div>

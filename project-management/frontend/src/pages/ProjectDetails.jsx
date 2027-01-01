@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -21,7 +20,6 @@ import ProjectBoard from "../components/ProjectBoard";
 import AiTaskGenerator from "../components/AiTaskGenerator";
 import AiProjectSummary from "../components/AiProjectSummary";
 import RiskAlert from "../components/RiskAlert";
-import GitHubIntegration from "../components/GitHubIntegration";
 import MilestoneSection from "../components/MilestoneSection";
 
 // Recently Viewed import
@@ -41,8 +39,6 @@ export default function ProjectDetail() {
 
     const user = useSelector((state) => state?.workspace?.user);
 
-    const [project, setProject] = useState(null);
-    const [tasks, setTasks] = useState([]);
     const [showCreateTask, setShowCreateTask] = useState(false);
     const [activeTab, setActiveTab] = useState(tab || "tasks");
 
@@ -50,25 +46,16 @@ export default function ProjectDetail() {
         if (tab) setActiveTab(tab);
     }, [tab]);
 
-    // Load project and save it to Recently Viewed
+    // Found during render, so "Project not found" does not flash first
+    const project = projects.find(
+        (p) => String(p.id || p._id) === String(id)
+    );
+    const tasks = project?.tasks || [];
+
+    // Save project to Recently Viewed
     useEffect(() => {
-        if (projects && projects.length > 0) {
-            const proj = projects.find(
-                (p) => String(p.id || p._id) === String(id)
-            );
-
-            setProject(proj || null);
-            setTasks(proj?.tasks || []);
-
-            // Save project when successfully loaded
-            if (proj) {
-                saveRecentlyViewedProject(proj);
-            }
-        } else {
-            setProject(null);
-            setTasks([]);
-        }
-    }, [id, projects]);
+        if (project) saveRecentlyViewedProject(project);
+    }, [project]);
 
     const statusColors = {
         PLANNING:
@@ -192,12 +179,6 @@ export default function ProjectDetail() {
                 projectId={project.id || project._id}
             />
 
-            {/* GitHub Integration */}
-            <GitHubIntegration
-                key={`github-${project.id || project._id}`}
-                projectId={project.id || project._id}
-            />
-
             <AiTaskGenerator projectId={id} />
 
             {/* Tabs */}
@@ -235,7 +216,7 @@ export default function ProjectDetail() {
 
                 </div>
 
-                <div className="mt-6">
+                <div key={activeTab} className="page-fade mt-6">
 
                     {/* Tasks */}
                     {activeTab === "tasks" && (

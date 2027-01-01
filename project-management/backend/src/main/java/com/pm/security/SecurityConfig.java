@@ -26,8 +26,6 @@ public class SecurityConfig {
                                 "/api/auth/reset-password", "/api/health", "/error").permitAll()
                         // <img> tags cannot send a token; image ids are random and unguessable
                         .requestMatchers(HttpMethod.GET, "/api/images/*").permitAll()
-                        // GitHub cannot log in; every request is checked by its signature
-                        .requestMatchers(HttpMethod.POST, "/api/github/webhook/*").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(new JwtFilter(jwt, users), UsernamePasswordAuthenticationFilter.class);

@@ -1,27 +1,24 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { UsersIcon, Search, UserPlus, Shield, Activity } from "lucide-react";
 import InviteMemberDialog from "../components/InviteMemberDialog";
 import { useSelector } from "react-redux";
 
 const Team = () => {
 
-    const [tasks, setTasks] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [users, setUsers] = useState([]);
     const currentWorkspace = useSelector((state) => state?.workspace?.currentWorkspace || null);
+
+    // Calculated during render, so the empty state does not flash first
     const projects = currentWorkspace?.projects || [];
+    const users = currentWorkspace?.members || [];
+    const tasks = projects.flatMap((project) => project.tasks || []);
 
     const filteredUsers = users.filter(
         (user) =>
             user?.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             user?.user?.email?.toLowerCase().includes(searchTerm.toLowerCase())
     );
-
-    useEffect(() => {
-        setUsers(currentWorkspace?.members || []);
-        setTasks(currentWorkspace?.projects?.reduce((acc, project) => [...acc, ...project.tasks], []) || []);
-    }, [currentWorkspace]);
 
     return (
         <div className="space-y-6 max-w-6xl mx-auto">
