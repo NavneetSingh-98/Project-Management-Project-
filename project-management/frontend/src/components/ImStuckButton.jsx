@@ -1,5 +1,5 @@
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
     AlertCircle,
     Sparkles,
@@ -20,6 +20,34 @@ import {
 
 import { api } from "../api";
 
+// Must match the closing animation time below
+const CLOSE_DURATION = 180;
+
+const animationStyles = `
+    @keyframes stuck-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes stuck-fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes stuck-pop-in {
+        from { opacity: 0; transform: translateY(16px) scale(0.96); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes stuck-pop-out {
+        from { opacity: 1; transform: translateY(0) scale(1); }
+        to { opacity: 0; transform: translateY(10px) scale(0.97); }
+    }
+
+    .stuck-overlay-in { animation: stuck-fade-in 220ms ease-out both; }
+    .stuck-overlay-out { animation: stuck-fade-out 180ms ease-in both; }
+    .stuck-card-in { animation: stuck-pop-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .stuck-card-out { animation: stuck-pop-out 180ms ease-in both; }
+    .stuck-section-in { animation: stuck-pop-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stuck-overlay-in, .stuck-overlay-out,
+        .stuck-card-in, .stuck-card-out,
+        .stuck-section-in { animation: none; }
+    }
+`;
+
 const ImStuckButton = ({ tasks = [] }) => {
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState(null);
@@ -36,9 +64,27 @@ const ImStuckButton = ({ tasks = [] }) => {
 
     const [error, setError] = useState("");
     const [showDialog, setShowDialog] = useState(false);
+    const [isClosing, setIsClosing] = useState(false);
     const [searchCompleted, setSearchCompleted] = useState(false);
     const [supportSent, setSupportSent] = useState(false);
     const [resolved, setResolved] = useState(false);
+
+    const closeTimer = useRef(null);
+
+    // Clear the timer if the component is removed
+    useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+    // Stop the page behind from scrolling while the popup is open
+    useEffect(() => {
+        if (!showDialog) return;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [showDialog]);
 
     const availableTasks = tasks.filter(
         (task) => task.status !== "DONE"
@@ -58,25 +104,41 @@ const ImStuckButton = ({ tasks = [] }) => {
             return;
         }
 
+        clearTimeout(closeTimer.current);
+        setIsClosing(false);
         setError("");
+        setDropdownOpen(false);
         setShowDialog(true);
+    };
+
+    // Play the closing animation, then remove the popup
+    const animateClose = (afterClose) => {
+        setIsClosing(true);
+        clearTimeout(closeTimer.current);
+
+        closeTimer.current = setTimeout(() => {
+            setShowDialog(false);
+            setIsClosing(false);
+            afterClose?.();
+        }, CLOSE_DURATION);
     };
 
     const closeDialog = () => {
         if (loading || supportLoading || resolveLoading) return;
-        setShowDialog(false);
+        animateClose();
     };
 
     const resetForm = () => {
-        setProblem("");
-        setSolution("");
-        setResults(null);
-        setHelpRequestId(null);
-        setError("");
-        setSearchCompleted(false);
-        setSupportSent(false);
-        setResolved(false);
-        setShowDialog(false);
+        animateClose(() => {
+            setProblem("");
+            setSolution("");
+            setResults(null);
+            setHelpRequestId(null);
+            setError("");
+            setSearchCompleted(false);
+            setSupportSent(false);
+            setResolved(false);
+        });
     };
 
     const handleFindSolution = async () => {
@@ -223,11 +285,14 @@ const ImStuckButton = ({ tasks = [] }) => {
                             </span>
                         </span>
 
-                        <ChevronDown size={14} className="shrink-0" />
+                        <ChevronDown
+                            size={14}
+                            className={`shrink-0 transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
+                        />
                     </button>
 
                     {dropdownOpen && (
-                        <div className="absolute left-0 top-full z-50 mt-2 max-h-60 w-64 max-w-[85vw] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                        <div className="stuck-section-in absolute left-0 top-full z-50 mt-2 max-h-60 w-64 max-w-[85vw] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-900">
 
                             {availableTasks.length === 0 ? (
                                 <p className="p-3 text-sm text-gray-500">
@@ -265,7 +330,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                     type="button"
                     onClick={openDialog}
                     disabled={!selectedTask}
-                    className="box-border inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-medium text-red-600 outline-none transition hover:border-red-300 hover:bg-red-100 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300 dark:hover:border-red-800 dark:hover:bg-red-950/50"
+                    className="box-border inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-medium text-red-600 outline-none transition hover:border-red-300 hover:bg-red-100 hover:text-red-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300 dark:hover:border-red-800 dark:hover:bg-red-950/50"
                 >
                     <AlertCircle size={15} />
                     <span>I'm Stuck</span>
@@ -278,12 +343,22 @@ const ImStuckButton = ({ tasks = [] }) => {
                 </p>
             )}
 
+            <style>{animationStyles}</style>
+
             {/* SMART BLOCKER DIALOG */}
 
-            {showDialog && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm">
+            {showDialog && createPortal(
+                <div
+                    className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm ${
+                        isClosing ? "stuck-overlay-out pointer-events-none" : "stuck-overlay-in"
+                    }`}
+                >
 
-                    <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900">
+                    <div
+                        className={`flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900 ${
+                            isClosing ? "stuck-card-out" : "stuck-card-in"
+                        }`}
+                    >
 
                         {/* HEADER */}
 
@@ -320,7 +395,7 @@ const ImStuckButton = ({ tasks = [] }) => {
 
                         {/* CONTENT */}
 
-                        <div className="space-y-4 overflow-y-auto p-4">
+                        <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
 
                             {/* SELECTED TASK */}
 
@@ -375,7 +450,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                         type="button"
                                         onClick={handleFindSolution}
                                         disabled={loading || !problem.trim()}
-                                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         {loading ? (
                                             <>
@@ -396,7 +471,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                             {/* LOADING MESSAGE */}
 
                             {loading && (
-                                <div className="rounded-lg border border-violet-200 bg-violet-50 p-4 text-center dark:border-violet-900 dark:bg-violet-950/30">
+                                <div className="stuck-section-in rounded-lg border border-violet-200 bg-violet-50 p-4 text-center dark:border-violet-900 dark:bg-violet-950/30">
                                     <Loader2
                                         size={24}
                                         className="mx-auto mb-2 animate-spin text-violet-600"
@@ -415,7 +490,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                             {/* SEARCH RESULTS */}
 
                             {searchCompleted && (
-                                <>
+                                <div className="stuck-section-in space-y-4">
                                     <div>
                                         <div className="mb-2 flex items-center gap-2">
                                             <AlertCircle size={15} className="text-red-500" />
@@ -609,7 +684,7 @@ const ImStuckButton = ({ tasks = [] }) => {
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/30">
+                                        <div className="stuck-section-in rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/30">
                                             <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
                                                 <CheckCircle2 size={18} />
 
@@ -623,13 +698,13 @@ const ImStuckButton = ({ tasks = [] }) => {
                                             </p>
                                         </div>
                                     )}
-                                </>
+                                </div>
                             )}
 
                             {/* ERROR */}
 
                             {error && (
-                                <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+                                <div className="stuck-section-in rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
                                     {error}
                                 </div>
                             )}
@@ -678,7 +753,8 @@ const ImStuckButton = ({ tasks = [] }) => {
                             )}
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </>
     );
