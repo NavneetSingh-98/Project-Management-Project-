@@ -20,8 +20,8 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
     const menuItems = [
         { name: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
         { name: 'Projects', href: '/projects', icon: FolderOpenIcon },
-        { name: 'Workload', href: '/workload-balancer', icon: UsersIcon },
-        { name: 'Team', href: '/team', icon: ScaleIcon },
+        { name: 'Workload', href: '/workload-balancer', icon: ScaleIcon },
+        { name: 'Team', href: '/team', icon:  UsersIcon },
         { name: 'Appreciation', href: '/appreciation', icon: HeartHandshakeIcon },
     ]
 
