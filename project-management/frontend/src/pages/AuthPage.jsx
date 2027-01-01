@@ -144,7 +144,7 @@ const AuthPage = ({ resetToken, onResetDone, onSignedIn }) => {
                             titles[mode]
                         )}
                     </button>
-
+   {/* Login Button */}
                     <div className="flex justify-between text-sm">
                         {mode === "login" ? (
                             <>
