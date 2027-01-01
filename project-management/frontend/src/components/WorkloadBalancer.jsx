@@ -1,5 +1,5 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -122,6 +122,20 @@ const WorkloadBalancer = () => {
     const [selectedAssignee, setSelectedAssignee] = useState("");
 
     const [selectedMember, setSelectedMember] = useState(null);
+
+    // Stop the page behind from scrolling while a popup is open
+    const isModalOpen = Boolean(selectedMember || selectedTask);
+
+    useEffect(() => {
+        if (!isModalOpen) return;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [isModalOpen]);
 
     const loadDashboard = useCallback(
         async (showRefresh = false) => {
@@ -826,7 +840,7 @@ const WorkloadBalancer = () => {
             </div>
 
             {/* Member task details modal */}
-            {selectedMember && (
+            {selectedMember && createPortal(
                 <div
                     className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
                     onMouseDown={(event) => {
@@ -894,7 +908,7 @@ const WorkloadBalancer = () => {
                             </div>
                         </div>
 
-                        <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+                        <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                                     Assigned Tasks
@@ -998,11 +1012,12 @@ const WorkloadBalancer = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* Assignment modal */}
-            {selectedTask && (
+            {selectedTask && createPortal(
                 <div
                     className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
                     onMouseDown={(event) => {
@@ -1128,7 +1143,8 @@ const WorkloadBalancer = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
