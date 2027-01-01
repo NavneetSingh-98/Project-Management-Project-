@@ -8,8 +8,11 @@ import {
     BarChart3Icon,
     CalendarIcon,
     FileStackIcon,
-    ZapIcon
+    ZapIcon,
+    HistoryIcon
 } from "lucide-react";
+
+import ActivityLog from "../components/ActivityLog";
 
 import ProjectAnalytics from "../components/ProjectAnalytics";
 import ProjectSettings from "../components/ProjectSettings";
@@ -192,6 +195,7 @@ export default function ProjectDetail() {
                         { key: "calendar", label: "Calendar", icon: CalendarIcon },
                         { key: "milestones", label: "Milestones", icon: CalendarIcon },
                         { key: "analytics", label: "Analytics", icon: BarChart3Icon },
+                        { key: "activity", label: "Activity", icon: HistoryIcon },
                         { key: "settings", label: "Settings", icon: SettingsIcon },
                     ].map((tabItem) => (
                         <button
@@ -264,6 +268,14 @@ export default function ProjectDetail() {
                                 project={project}
                             />
                         </div>
+                    )}
+
+                    {/* Activity */}
+                    {activeTab === "activity" && (
+                        <ActivityLog
+                            key={project.id || project._id}
+                            projectId={project.id || project._id}
+                        />
                     )}
 
                     {/* Settings */}

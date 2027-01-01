@@ -1,5 +1,6 @@
 package com.pm.service;
 
+import com.pm.activity.ActivityLogService;
 import com.pm.model.Comment;
 import com.pm.model.Priority;
 import com.pm.model.Project;
@@ -14,6 +15,7 @@ import com.pm.repo.TaskRepository;
 import com.pm.repo.UserRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -29,10 +31,12 @@ public class TaskService {
     private final MailService mail;
     private final NotificationService notifications;
     private final MentionService mentionService;
+    private final ActivityLogService activity;
 
     public TaskService(TaskRepository tasks, CommentRepository comments, UserRepository users,
                        AccessService access, MailService mail,
-                       NotificationService notifications, MentionService mentionService) {
+                       NotificationService notifications, MentionService mentionService,
+                       ActivityLogService activity) {
         this.tasks = tasks;
         this.comments = comments;
         this.users = users;
@@ -40,6 +44,7 @@ public class TaskService {
         this.mail = mail;
         this.notifications = notifications;
         this.mentionService = mentionService;
+        this.activity = activity;
     }
 
     /** A null field means "leave unchanged". An empty assigneeId means "unassign". */
@@ -58,6 +63,7 @@ public class TaskService {
             task.assignedById = me.id;
         }
         tasks.save(task);
+        activity.record(projectId, "TASK_CREATED", me.name, "created task \"" + task.title + "\"");
         notifyAssignee(task, project, me);
         return task.id;
     }
@@ -71,13 +77,37 @@ public class TaskService {
         if (!(statusOnly && me.id.equals(task.assigneeId))) {
             access.managedProject(task.projectId, me);
         }
+
+        // values before the change, to describe what was updated
+        String oldTitle = task.title;
+        String oldDescription = task.description;
+        TaskStatus oldStatus = task.status;
+        TaskType oldType = task.type;
+        Priority oldPriority = task.priority;
+        LocalDate oldDueDate = task.dueDate;
         String previous = task.assigneeId;
+
         apply(task, project, changes);
         boolean reassigned = !Objects.equals(previous, task.assigneeId);
         if (reassigned) {
             task.assignedById = task.assigneeId == null ? null : me.id;
         }
         tasks.save(task);
+
+        List<String> details = new ArrayList<>();
+        if (!Objects.equals(oldTitle, task.title)) details.add("renamed from \"" + oldTitle + "\"");
+        if (!Objects.equals(oldDescription, task.description)) details.add("description changed");
+        if (oldStatus != task.status) details.add("status to " + label(task.status));
+        if (oldType != task.type) details.add("type to " + label(task.type));
+        if (oldPriority != task.priority) details.add("priority to " + label(task.priority));
+        if (!Objects.equals(oldDueDate, task.dueDate)) details.add("due date to " + task.dueDate);
+        if (reassigned) details.add(assigneeText(task.assigneeId));
+
+        if (!details.isEmpty()) {
+            activity.record(task.projectId, "TASK_UPDATED", me.name,
+                    "updated task \"" + task.title + "\": " + String.join(", ", details));
+        }
+
         if (reassigned) {
             notifyAssignee(task, project, me);
         }
@@ -90,6 +120,7 @@ public class TaskService {
         found.forEach(task -> {
             comments.deleteByTaskId(task.id);
             tasks.delete(task);
+            activity.record(task.projectId, "TASK_DELETED", me.name, "deleted task \"" + task.title + "\"");
         });
     }
 
@@ -167,6 +198,18 @@ public class TaskService {
                     "Hi " + user.name + ",\n\n" + by.name + " assigned you \"" + task.title + "\" in " + project.name
                             + ".\nDue date: " + task.dueDate);
         });
+    }
+
+    // IN_PROGRESS becomes "in progress"
+    private String label(Enum<?> value) {
+        return value == null ? "none" : value.name().toLowerCase().replace('_', ' ');
+    }
+
+    private String assigneeText(String assigneeId) {
+        if (assigneeId == null) {
+            return "unassigned";
+        }
+        return "assigned to " + users.findById(assigneeId).map(user -> user.name).orElse("a member");
     }
 
     // must match the task details route in your React app
