@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, Check, Plus } from "lucide-react";
+import { ChevronRight, Check, Plus } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { setCurrentWorkspace } from "../features/workspaceSlice";
 import { useNavigate } from "react-router-dom";
@@ -35,9 +35,14 @@ function WorkspaceDropdown() {
 
     return (
         <div className="relative m-4" ref={dropdownRef}>
-            <button onClick={() => setIsOpen(prev => !prev)} className="w-full flex items-center justify-between p-3 h-auto text-left rounded hover:bg-gray-100 dark:hover:bg-zinc-800" >
-                <div className="flex items-center gap-3">
-                    <img src={currentWorkspace?.image_url} alt={currentWorkspace?.name} className="w-8 h-8 rounded shadow" />
+            <button
+                type="button"
+                onClick={() => setIsOpen(prev => !prev)}
+                aria-expanded={isOpen}
+                className="w-full flex items-center justify-between gap-2 p-3 h-auto text-left bg-transparent cursor-pointer outline-none rounded focus-visible:ring-1 focus-visible:ring-gray-300 dark:focus-visible:ring-zinc-700"
+            >
+                <div className="flex items-center gap-3 min-w-0">
+                    <img src={currentWorkspace?.image_url} alt={currentWorkspace?.name} className="w-8 h-8 rounded shrink-0" />
                     <div className="min-w-0 flex-1">
                         <p className="font-semibold text-gray-800 dark:text-white text-sm truncate">
                             {currentWorkspace?.name || "Select Workspace"}
@@ -47,7 +52,11 @@ function WorkspaceDropdown() {
                         </p>
                     </div>
                 </div>
-                <ChevronDown className="w-4 h-4 text-gray-500 dark:text-zinc-400 flex-shrink-0" />
+                <ChevronRight
+                    className={`w-4 h-4 shrink-0 text-gray-500 dark:text-zinc-400 transition-transform duration-200 ${
+                        isOpen ? "rotate-90" : ""
+                    }`}
+                />
             </button>
 
             {isOpen && (

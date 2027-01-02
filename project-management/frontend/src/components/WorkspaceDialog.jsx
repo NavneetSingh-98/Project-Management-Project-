@@ -139,8 +139,8 @@ const WorkspaceDialog = ({ mode, onClose }) => {
     );
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 text-left">
-            <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-200 p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 text-left animate-overlay-in">
+            <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-200 p-6 animate-dialog-in">
                 <button type="button" className="absolute top-3 right-3" onClick={onClose}><XIcon className="size-5" /></button>
                 <h2 className="text-xl font-medium mb-4">{editing ? "Workspace Settings" : "Create Workspace"}</h2>
                 {isAdmin && (

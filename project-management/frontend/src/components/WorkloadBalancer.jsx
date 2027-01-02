@@ -451,10 +451,13 @@ const WorkloadBalancer = () => {
                     <button
                         onClick={() => loadDashboard(true)}
                         disabled={refreshing}
-                        className="flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-zinc-300 text-zinc-700 hover:bg-zinc-100 transition dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 disabled:opacity-60"
+                        className="flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-zinc-300 text-zinc-700 hover:bg-zinc-100 transition dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                        <RefreshCw size={16} />
-                        Refresh
+                        <RefreshCw
+                            size={16}
+                            className={refreshing ? "animate-spin" : ""}
+                        />
+                        {refreshing ? "Refreshing..." : "Refresh"}
                     </button>
                 </div>
             </div>

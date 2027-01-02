@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
@@ -13,7 +12,7 @@ import {
     SettingsIcon,
     UsersIcon,
     ScaleIcon,
-    HeartHandshakeIcon
+    HeartHandshakeIcon,
 } from 'lucide-react'
 
 const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
@@ -21,7 +20,7 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
         { name: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
         { name: 'Projects', href: '/projects', icon: FolderOpenIcon },
         { name: 'Workload', href: '/workload-balancer', icon: ScaleIcon },
-        { name: 'Team', href: '/team', icon:  UsersIcon },
+        { name: 'Team', href: '/team', icon: UsersIcon },
         { name: 'Appreciation', href: '/appreciation', icon: HeartHandshakeIcon },
     ]
 
@@ -58,7 +57,7 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
 
             <div
                 ref={sidebarRef}
-                className={`z-50 bg-white dark:bg-zinc-900 min-w-68 flex flex-col h-dvh border-r border-gray-200 dark:border-zinc-800 max-sm:absolute transition-all ${
+                className={`z-50 bg-white dark:bg-zinc-900 w-68 min-w-68 max-w-68 shrink-0 flex flex-col h-dvh border-r border-gray-200 dark:border-zinc-800 max-sm:absolute transition-[left] ${
                     isSidebarOpen
                         ? 'left-0 max-sm:shadow-2xl'
                         : '-left-full'
@@ -68,8 +67,8 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
 
                 <hr className="border-gray-200 dark:border-zinc-800" />
 
-                <div className="flex-1 overflow-y-scroll no-scrollbar flex flex-col">
-                    <div>
+                <div className="flex-1 min-w-0 overflow-y-scroll overflow-x-hidden no-scrollbar flex flex-col">
+                    <div className="min-w-0">
                         <div className="p-4">
                             {menuItems.map((item) => {
                                 const Icon = item.icon
@@ -78,6 +77,7 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
                                     <NavLink
                                         to={item.href}
                                         key={item.name}
+                                        end={item.href === '/'}
                                         onClick={() => setIsSidebarOpen(false)}
                                         className={({ isActive }) =>
                                             `flex items-center gap-3 py-2 px-4 text-gray-800 dark:text-zinc-100 cursor-pointer rounded transition-colors ${
