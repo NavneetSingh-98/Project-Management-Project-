@@ -12,6 +12,7 @@ import MilestoneDashboard from "../components/MilestoneDashboard";
 import RecentlyViewedProjects from "../components/RecentlyViewedProjects";
 import QuickNotes from "../components/QuickNotes";
 
+
 function Dashboard() {
     const user = useSelector((state) => state.workspace.user);
 
@@ -51,6 +52,8 @@ function Dashboard() {
                 {/* Statistics */}
                 <StatsGrid />
 
+                
+
                 {/* Dashboard Content */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[auto_1fr] gap-6 lg:gap-8 items-start">
 
@@ -77,6 +80,7 @@ function Dashboard() {
 
                         {/* Quick Notes */}
                         <QuickNotes userId={userId} />
+                        
                     </div>
                 </div>
             </div>
