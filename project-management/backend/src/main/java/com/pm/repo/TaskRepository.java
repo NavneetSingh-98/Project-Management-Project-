@@ -14,7 +14,7 @@ public interface TaskRepository extends MongoRepository<Task, String> {
     List<Task> findByProjectId(String projectId);
 
     List<Task> findByProjectIdIn(Collection<String> projectIds);
-
+    List<Task> findByMilestoneId(String milestoneId);
     List<Task> findByStatusNotAndReminderSentFalseAndDueDateLessThanEqual(
             TaskStatus status, LocalDate date
     );

@@ -11,6 +11,7 @@ import com.pm.model.User;
 import com.pm.notification.MentionService;
 import com.pm.notification.NotificationService;
 import com.pm.repo.CommentRepository;
+import com.pm.repo.MilestoneRepository;
 import com.pm.repo.TaskRepository;
 import com.pm.repo.UserRepository;
 import java.time.Instant;
@@ -32,11 +33,14 @@ public class TaskService {
     private final NotificationService notifications;
     private final MentionService mentionService;
     private final ActivityLogService activity;
+    private final MilestoneRepository milestones;
+    private final MilestoneProgressService milestoneProgress;
 
     public TaskService(TaskRepository tasks, CommentRepository comments, UserRepository users,
                        AccessService access, MailService mail,
                        NotificationService notifications, MentionService mentionService,
-                       ActivityLogService activity) {
+                       ActivityLogService activity, MilestoneRepository milestones,
+                       MilestoneProgressService milestoneProgress) {
         this.tasks = tasks;
         this.comments = comments;
         this.users = users;
@@ -45,11 +49,19 @@ public class TaskService {
         this.notifications = notifications;
         this.mentionService = mentionService;
         this.activity = activity;
+        this.milestones = milestones;
+        this.milestoneProgress = milestoneProgress;
     }
 
-    /** A null field means "leave unchanged". An empty assigneeId means "unassign". */
+    /** A null field means "leave unchanged". An empty assigneeId or milestoneId means "remove". */
     public record Changes(String title, String description, TaskStatus status, TaskType type,
-                          Priority priority, String assigneeId, LocalDate dueDate) {}
+                          Priority priority, String assigneeId, LocalDate dueDate, String milestoneId) {
+        // keeps other code that creates tasks without a milestone working
+        public Changes(String title, String description, TaskStatus status, TaskType type,
+                       Priority priority, String assigneeId, LocalDate dueDate) {
+            this(title, description, status, type, priority, assigneeId, dueDate, null);
+        }
+    }
 
     public String create(String projectId, User me, Changes changes) {
         Project project = access.managedProject(projectId, me);
@@ -63,6 +75,7 @@ public class TaskService {
             task.assignedById = me.id;
         }
         tasks.save(task);
+        milestoneProgress.sync(task.milestoneId);
         activity.record(projectId, "TASK_CREATED", me.name, "created task \"" + task.title + "\"");
         notifyAssignee(task, project, me);
         return task.id;
@@ -73,7 +86,8 @@ public class TaskService {
         Project project = access.project(task.projectId, me);
         // The assignee may change the status. Anything else needs the lead or an admin.
         boolean statusOnly = changes.title() == null && changes.description() == null && changes.type() == null
-                && changes.priority() == null && changes.assigneeId() == null && changes.dueDate() == null;
+                && changes.priority() == null && changes.assigneeId() == null && changes.dueDate() == null
+                && changes.milestoneId() == null;
         if (!(statusOnly && me.id.equals(task.assigneeId))) {
             access.managedProject(task.projectId, me);
         }
@@ -86,6 +100,7 @@ public class TaskService {
         Priority oldPriority = task.priority;
         LocalDate oldDueDate = task.dueDate;
         String previous = task.assigneeId;
+        String oldMilestoneId = task.milestoneId;
 
         apply(task, project, changes);
         boolean reassigned = !Objects.equals(previous, task.assigneeId);
@@ -94,6 +109,11 @@ public class TaskService {
         }
         tasks.save(task);
 
+        milestoneProgress.sync(task.milestoneId);
+        if (!Objects.equals(oldMilestoneId, task.milestoneId)) {
+            milestoneProgress.sync(oldMilestoneId);
+        }
+
         List<String> details = new ArrayList<>();
         if (!Objects.equals(oldTitle, task.title)) details.add("renamed from \"" + oldTitle + "\"");
         if (!Objects.equals(oldDescription, task.description)) details.add("description changed");
@@ -101,6 +121,7 @@ public class TaskService {
         if (oldType != task.type) details.add("type to " + label(task.type));
         if (oldPriority != task.priority) details.add("priority to " + label(task.priority));
         if (!Objects.equals(oldDueDate, task.dueDate)) details.add("due date to " + task.dueDate);
+        if (!Objects.equals(oldMilestoneId, task.milestoneId)) details.add("milestone changed");
         if (reassigned) details.add(assigneeText(task.assigneeId));
 
         if (!details.isEmpty()) {
@@ -120,6 +141,7 @@ public class TaskService {
         found.forEach(task -> {
             comments.deleteByTaskId(task.id);
             tasks.delete(task);
+            milestoneProgress.sync(task.milestoneId);
             activity.record(task.projectId, "TASK_DELETED", me.name, "deleted task \"" + task.title + "\"");
         });
     }
@@ -183,6 +205,16 @@ public class TaskService {
         if (c.dueDate() != null && !c.dueDate().equals(task.dueDate)) {
             task.dueDate = c.dueDate();
             task.reminderSent = false;
+        }
+        if (c.milestoneId() != null) {
+            if (c.milestoneId().isEmpty()) {
+                task.milestoneId = null;
+            } else if (milestones.findById(c.milestoneId())
+                    .filter(m -> project.id.equals(m.projectId)).isPresent()) {
+                task.milestoneId = c.milestoneId();
+            } else {
+                throw ApiException.badRequest("The milestone must belong to this project");
+            }
         }
         task.updatedAt = Instant.now();
     }

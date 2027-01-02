@@ -44,6 +44,11 @@ export async function api(path, { method = "GET", body } = {}) {
         throw new Error(data?.message || `Request failed (${res.status})`);
     }
 
+    // Tell the app a task was just marked Done, so it can celebrate
+    if (method === "PATCH" && path.startsWith("/tasks/") && body?.status === "DONE") {
+        window.dispatchEvent(new Event("task-completed"));
+    }
+
     return data;
 }
 

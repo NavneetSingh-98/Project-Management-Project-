@@ -36,15 +36,17 @@ public class TaskController {
 
     record TaskBody(@Size(max = 200) String title, @Size(max = 4000) String description, TaskStatus status,
                     TaskType type, Priority priority, String assigneeId,
-                    @JsonProperty("due_date") LocalDate dueDate) {
+                    @JsonProperty("due_date") LocalDate dueDate,
+                    String milestoneId) {
         TaskService.Changes changes() {
-            return new TaskService.Changes(title, description, status, type, priority, assigneeId, dueDate);
+            return new TaskService.Changes(title, description, status, type, priority, assigneeId, dueDate,
+                    milestoneId);
         }
     }
 
     record DeleteTasks(@NotEmpty List<String> ids) {}
 
-    // CHANGED: added mentions User Can mention to each other 
+    // CHANGED: added mentions User Can mention to each other
     record CommentBody(@NotBlank @Size(max = 2000) String content,
                        @Size(max = 20) List<String> mentions) {}
 

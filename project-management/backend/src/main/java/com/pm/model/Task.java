@@ -10,6 +10,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public class Task {
     @Id public String id;
     @Indexed public String projectId;
+    @Indexed public String milestoneId; // optional: the milestone this task belongs to
     public String title;
     public String description;
     public TaskStatus status = TaskStatus.TODO;

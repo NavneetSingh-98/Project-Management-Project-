@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import "./page-fade.css";
+import TaskCelebration from "../components/TaskCelebration";
 
 const Layout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -60,6 +61,7 @@ const Layout = () => {
                 </main>
 
             </div>
+            <TaskCelebration />
         </div>
     );
 };
